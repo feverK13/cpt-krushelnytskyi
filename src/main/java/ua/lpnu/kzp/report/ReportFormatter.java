@@ -2,12 +2,19 @@ package ua.lpnu.kzp.report;
 
 import ua.lpnu.kzp.metrics.Metrics;
 import ua.lpnu.kzp.metrics.WarrantyCostSummary;
+import ua.lpnu.kzp.model.Product;
 import ua.lpnu.kzp.model.ProductDescriber;
+import ua.lpnu.kzp.model.ProductKind;
+import ua.lpnu.kzp.query.ProductQueries;
 
 import java.nio.file.Path;
+import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Builds the Ukrainian report text shown on the console and written to the output file.
@@ -16,6 +23,7 @@ public final class ReportFormatter {
 
     private static final String ROW = "%-34s %16s%n";
     private static final int TABLE_WIDTH = 51;
+    private static final String NO_RECORDS = "Немає коректних записів.";
 
     private ReportFormatter() {
     }
@@ -85,6 +93,74 @@ public final class ReportFormatter {
             Path input, Optional<Metrics> metrics, List<String> skippedMessages,
             WarrantyCostSummary warrantyCost) {
         return format(input, metrics, skippedMessages) + warrantyCostSection(warrantyCost);
+    }
+
+    /**
+     * Builds the "Потокові запити:" section from the {@link ProductQueries} results.
+     *
+     * <p>The section starts with a blank line and lists the in-stock count and names, the
+     * warehouse value per kind, price statistics, the top {@value ProductQueries#DEFAULT_TOP_N}
+     * by price and, if a name is given, the search result. With no products every subsection
+     * prints an explicit "no records" line instead of numbers, so the infinite min/max of empty
+     * statistics are never shown.</p>
+     *
+     * @param products valid products, in input order
+     * @param find     product name to search for, if any
+     * @return the section text, ending with a line separator
+     */
+    public static String queriesSection(List<Product> products, Optional<String> find) {
+        StringBuilder section = new StringBuilder();
+        section.append(String.format(Locale.ROOT, "%nПотокові запити:%n"));
+
+        List<String> available = ProductQueries.productNames(ProductQueries.availableProducts(products));
+        section.append(String.format(Locale.ROOT, "Товарів у наявності (залишок > 0): %d%n", available.size()));
+        section.append(String.format(Locale.ROOT, "Назви в наявності: %s%n",
+                available.isEmpty() ? "немає" : String.join(", ", available)));
+
+        section.append(String.format(Locale.ROOT, "Вартість складу за видом:%n"));
+        Map<ProductKind, Double> values = ProductQueries.warehouseValueByKind(products);
+        if (values.isEmpty()) {
+            section.append(String.format(Locale.ROOT, "%s%n", NO_RECORDS));
+        }
+        section.append(values.entrySet().stream()
+                .map(e -> String.format(Locale.ROOT, ROW, e.getKey().label(), money(e.getValue())))
+                .collect(Collectors.joining()));
+
+        section.append(String.format(Locale.ROOT, "Статистика цін:%n"));
+        DoubleSummaryStatistics stats = ProductQueries.priceStatistics(products);
+        if (stats.getCount() == 0) {
+            section.append(String.format(Locale.ROOT, "Немає коректних записів для статистики.%n"));
+        } else {
+            section.append(String.format(Locale.ROOT, ROW, "Кількість", String.valueOf(stats.getCount())));
+            section.append(String.format(Locale.ROOT, ROW, "Мінімум", money(stats.getMin())));
+            section.append(String.format(Locale.ROOT, ROW, "Максимум", money(stats.getMax())));
+            section.append(String.format(Locale.ROOT, ROW, "Середня", money(stats.getAverage())));
+            section.append(String.format(Locale.ROOT, ROW, "Сума", money(stats.getSum())));
+        }
+
+        section.append(String.format(Locale.ROOT, "Топ-%d за ціною:%n", ProductQueries.DEFAULT_TOP_N));
+        List<Product> top = ProductQueries.topByPrice(products, ProductQueries.DEFAULT_TOP_N);
+        if (top.isEmpty()) {
+            section.append(String.format(Locale.ROOT, "%s%n", NO_RECORDS));
+        }
+        section.append(IntStream.range(0, top.size())
+                .mapToObj(i -> String.format(Locale.ROOT, "%d. %s – %s%n",
+                        i + 1, top.get(i).getName(), money(top.get(i).getPrice())))
+                .collect(Collectors.joining()));
+
+        find.ifPresent(name -> section.append(findLine(name, ProductQueries.findByName(products, name))));
+        return section.toString();
+    }
+
+    private static String findLine(String name, Optional<Product> found) {
+        return found
+                .map(p -> String.format(Locale.ROOT, "Пошук за назвою \"%s\": знайдено, ціна %s, залишок %d шт.%n",
+                        name, money(p.getPrice()), p.getStock()))
+                .orElseGet(() -> String.format(Locale.ROOT, "Пошук за назвою \"%s\": не знайдено%n", name));
+    }
+
+    private static String money(double value) {
+        return String.format(Locale.ROOT, "%.2f грн", value);
     }
 
     private static String warrantyCostSection(WarrantyCostSummary summary) {

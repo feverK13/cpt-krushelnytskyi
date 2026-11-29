@@ -27,7 +27,10 @@ Console output is always UTF-8; legacy `cmd.exe` needs `chcp 65001` to display i
 | `--output <path>` | Report file | `out/report.txt` |
 | `--verbose` | Mirror log records to stderr | off |
 | `--warranty-cost` | Append the "Гарантійна вартість:" section to the report | off |
+| `--queries` | Append the "Потокові запити:" section to the report | off |
+| `--find <name>` | Search a product by exact name in the queries section; requires `--queries` | - |
 
+`--find` without `--queries` is an argument error (exit code 2).
 `--help` takes precedence over every other argument, `--version` over any argument error;
 neither creates files.
 
@@ -181,6 +184,31 @@ section says `Немає коректних записів для розраху
 Rules: laptop 3% of the price per warranty year plus 100 UAH per started year, peripheral 1%,
 other 2%; 0 when the warranty is 0 months; each cost is rounded to 2 decimals.
 
+## Stream queries
+
+`ua.lpnu.kzp.query.ProductQueries` holds pure Stream API queries over the valid products; the
+input list is never changed and list/map results are unmodifiable. With `--queries` the report
+gets a "Потокові запити:" section after the base report (and after the warranty cost section,
+if both flags are given):
+
+| Query | Result |
+|---|---|
+| `availableProducts` | products with stock > 0, input order; the section prints their count and names |
+| `warehouseValueByKind` | sum of `price * stock` per kind in an `EnumMap`; only kinds that occur |
+| `priceStatistics` | count, min, max, average and sum of prices (`DoubleSummaryStatistics`) |
+| `topByPrice` | first N = 5 by price descending, ties by name ascending |
+| `findByName` | `Optional` with the first product whose name equals `--find` exactly |
+
+Without valid records the section prints `Немає коректних записів.` (and
+`Немає коректних записів для статистики.`) instead of numbers. `data/queries-demo.csv` is a
+small data set that shows the zero-stock filter, a price tie and a duplicate name:
+
+```text
+java -jar target/lab01-1.2.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
+```
+
+Expected output: `docs/baseline/lab4/output-queries-find.txt`.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -237,10 +265,11 @@ src/main/java/ua/lpnu/kzp
             validation reasons
   metrics/  MetricsCalculator, Metrics, WarrantyCostSummary   the four metrics, warranty cost
   report/   ReportFormatter, ReportWriter   report text and report file
+  query/    ProductQueries   Stream API queries for the "Потокові запити:" section
   logging/  AppLogger, AppLogFormatter, WriterHandler   log file and verbose mirror
 src/test/java      JUnit 5 tests
 src/test/resources/fixtures   CSV files for end-to-end tests
-src/test/resources/baseline   Lab 1 report compared by GoldenReportTest
+src/test/resources/baseline   expected reports compared by the Golden*Test classes
 ai/                agent role definitions
 ```
 
