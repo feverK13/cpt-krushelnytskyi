@@ -54,6 +54,7 @@ jobs:
         run: |
           java -jar target/lab01-1.3.0.jar --version
           java -jar target/lab01-1.3.0.jar --input data/input.csv --output "$RUNNER_TEMP/report.txt"
+          java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --output "$RUNNER_TEMP/report-queries.txt" --queries --warranty-cost
 
       - name: Upload JaCoCo report
         if: matrix.os == 'ubuntu-latest'
