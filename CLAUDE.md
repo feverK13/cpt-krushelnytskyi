@@ -82,6 +82,45 @@ Variant 10 "Магазин техніки": inheritance, interfaces, polymorphis
 - Version 1.2.0, tag `v1.2.0`, same release and CI-artifact flow as Lab 2.
 - Branches are `feat/<slug>`, `chore/<slug>` and `docs/<slug>`; the prep branch was `chore/lab3-prep`.
 
+## Lab 4 rules
+
+Variant 10 "Магазин техніки": Stream API instead of loops over `Product` collections.
+Lab 2 and Lab 3 rules above stay in force.
+
+- Default report, console output, log and exit codes stay byte-identical to `docs/baseline/lab3/`
+  (also captured in `docs/baseline/lab4/`); `GoldenReportTest` and `GoldenWarrantyCostReportTest`
+  stay unchanged and green.
+- Queries live in `ua.lpnu.kzp.query.ProductQueries`: final class, private constructor, static pure
+  methods over `List<Product>`. No console formatting inside collectors, a new stream per query,
+  never a `Stream` in a field, no `forEach` accumulation into outside lists, no manual loops, no
+  if/instanceof/switch on subtype inside queries. The input is never mutated; results are
+  unmodifiable.
+- Variant 10 queries:
+  - filter `stock > 0`; map to names;
+  - `groupingBy` warehouse value (`price * stock`) by `ProductKind` into an `EnumMap`;
+  - `summarizingDouble` over price; empty input handled explicitly, the infinite min/max are
+    never printed;
+  - top-N (N = 5 in the report) by price descending, then name ascending: `reversed()` is applied
+    to the price comparator before `thenComparing`, `limit` comes after `sorted`; N < 0 throws
+    `IllegalArgumentException`, N = 0 gives an empty list, N > size gives all;
+  - `findByName` returns `Optional<Product>`: exact match, first in source order on duplicates,
+    never `null`.
+- Floating point: `Locale.ROOT`, 2 decimals. Stream sums may differ from loop sums in the last
+  bits (`DoubleStream.sum` uses compensated summation), so equivalence tests compare with a
+  documented tolerance; golden tests compare the 2-decimal text exactly.
+- Loops that stay (`InputProcessor`; side effects such as logging and line numbers) are named and
+  justified in the PR description.
+- Old loop implementations stay in the test sources as "legacy" references for loop-vs-stream
+  equivalence tests. Old tests are migrated, never deleted or weakened.
+- CLI (later PR): optional `--queries` adds a "Потокові запити:" section; optional `--find <name>`
+  is valid only together with `--queries` (otherwise exit code 2); without them the output is
+  unchanged.
+- Star task: two-level grouping `ProductKind` -> category -> warehouse value, plus a reproducible
+  sequential vs parallel experiment as a standalone source file under `docs/experiments/`, not
+  part of the Maven build.
+- Version 1.3.0, tag `v1.3.0`, same release and CI-artifact flow as before.
+- Branches are `feat/<slug>`, `chore/<slug>` and `docs/<slug>`; the prep branch is `chore/lab4-prep`.
+
 ## Comment policy
 
 - Javadoc on public API as the lab requires; keep it concise: one sentence of purpose,
