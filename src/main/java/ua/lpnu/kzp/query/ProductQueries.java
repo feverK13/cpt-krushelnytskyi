@@ -4,10 +4,13 @@ import ua.lpnu.kzp.model.Product;
 import ua.lpnu.kzp.model.ProductKind;
 
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.DoubleSummaryStatistics;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -15,6 +18,13 @@ import java.util.stream.Stream;
  * Stream API queries over a list of products; every method is pure and never mutates its input.
  */
 public final class ProductQueries {
+
+    /** Number of products the report shows in the top-by-price query. */
+    public static final int DEFAULT_TOP_N = 5;
+
+    private static final Comparator<Product> BY_PRICE_DESC_THEN_NAME =
+            Comparator.comparingDouble(Product::getPrice).reversed()
+                    .thenComparing(Product::getName);
 
     private ProductQueries() {
     }
@@ -53,5 +63,39 @@ public final class ProductQueries {
                 () -> new EnumMap<>(ProductKind.class),
                 Collectors.summingDouble(p -> p.getPrice() * p.getStock())));
         return Collections.unmodifiableMap(sums);
+    }
+
+    /**
+     * Returns count, sum, min, max and average of the prices. For empty input the count is 0,
+     * the sum and average are 0.0, min is {@code Double.POSITIVE_INFINITY} and max is
+     * {@code Double.NEGATIVE_INFINITY}; callers must check the count before printing them.
+     *
+     * @throws NullPointerException if {@code items} is null
+     */
+    public static DoubleSummaryStatistics priceStatistics(List<Product> items) {
+        return stream(items).collect(Collectors.summarizingDouble(Product::getPrice));
+    }
+
+    /**
+     * Returns at most {@code limit} products sorted by price descending, then name ascending.
+     *
+     * @throws IllegalArgumentException if {@code limit} is negative
+     * @throws NullPointerException if {@code items} is null
+     */
+    public static List<Product> topByPrice(List<Product> items, int limit) {
+        if (limit < 0) {
+            throw new IllegalArgumentException("limit must not be negative: " + limit);
+        }
+        return stream(items).sorted(BY_PRICE_DESC_THEN_NAME).limit(limit).toList();
+    }
+
+    /**
+     * Returns the first product, in source order, whose name equals {@code name} exactly.
+     *
+     * @throws NullPointerException if {@code items} or {@code name} is null
+     */
+    public static Optional<Product> findByName(List<Product> items, String name) {
+        Objects.requireNonNull(name, "name must not be null");
+        return stream(items).filter(p -> name.equals(p.getName())).findFirst();
     }
 }
