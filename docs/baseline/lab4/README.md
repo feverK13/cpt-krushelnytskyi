@@ -15,7 +15,7 @@ java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --output out/repo
 java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --output out/report.txt --warranty-cost > docs/baseline/lab4/output-warranty-cost.txt
 ```
 
-Stream queries section (#70), generated from the build with `--queries` on `data/queries-demo.csv`:
+Stream queries section (#70, two-level block #71), generated from the build with `--queries` on `data/queries-demo.csv`:
 
 - `output-queries.txt`: run with `--queries`.
 - `output-queries-find.txt`: run with `--queries --find "Чайник T"`.

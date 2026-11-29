@@ -1,0 +1,53 @@
+Sequential vs parallel streams: measured results (#72)
+
+Command (repository root, after ./mvnw -B clean verify, default arguments):
+  java -cp target/classes docs/experiments/ParallelStreamExperiment.java
+Run on the author's machine on 2026-11-29, nothing else changed in the code.
+
+Raw output
+----------
+Java:       21.0.12 (Java HotSpot(TM) 64-Bit Server VM)
+OS:         Windows 10 10.0 amd64
+CPUs:       12 (availableProcessors)
+Max heap:   3934 MiB
+Pool:       ForkJoinPool.commonPool parallelism 11
+Sizes:      [1000, 100000, 2000000], warm-up rounds 5, measured rounds 10, seed 42
+
+size       workload              seq med    seq min    seq max    par med    par min    par max  speedup
+--------------------------------------------------------------------------------------------------------
+1000       price statistics        0.118      0.085      0.275      0.458      0.376      0.870    0.26x
+1000       value by kind           0.484      0.439      1.097      0.445      0.429      1.341    1.09x
+1000       cpu-heavy map+sum      10.955     10.863     11.605      3.351      3.179      3.899    3.27x
+100000     price statistics        2.048      2.038      2.221      1.184      0.990      1.536    1.73x
+100000     value by kind           2.464      2.442      3.671      1.312      1.193      1.523    1.88x
+100000     cpu-heavy map+sum    1127.195   1120.642   1254.875    132.791    128.334    204.470    8.49x
+2000000    price statistics       34.709     34.284     42.533      7.359      6.831      9.065    4.72x
+2000000    value by kind          47.433     45.821     64.156      7.058      6.811      7.731    6.72x
+2000000    cpu-heavy map+sum   25888.941  24025.230  26715.710   2663.266   2621.649   2795.112    9.72x
+
+Times in milliseconds. speedup = sequential median / parallel median; below 1.00x the parallel stream was slower.
+
+How to read this
+----------------
+- Where parallel loses: price statistics on 1000 products is about 4 times slower in parallel
+  (0.26x; 0.118 ms vs 0.458 ms). Value by kind on 1000 products is 1.09x, which is within the
+  noise of this run (the sequential max 1.097 ms and parallel max 1.341 ms overlap the medians),
+  so it is a draw, not a win.
+- Why small data loses: each element costs a few nanoseconds, so the whole sequential pass takes
+  about 0.1 ms. The parallel stream must split the list, hand tasks to the threads of the shared
+  ForkJoinPool.commonPool (waking idle threads), and merge partial results; for groupingBy that
+  means merging maps. These fixed costs are of the same order as the work itself.
+- Where parallel wins: with enough work per run. Light workloads pay off from 100000 elements
+  (1.7-1.9x) and reach 4.7-6.7x at 2000000. The CPU-heavy map wins at every size, 3.27x even at
+  1000 elements, and 9.72x at 2000000, close to the 12 logical CPUs (11 pool threads plus the
+  calling thread). The light workloads stay well below that because they mostly read memory,
+  so memory bandwidth and cache misses, not the CPU, limit them.
+- Why the result cannot be generalised: one machine, one JVM, one run. The JIT compiles the
+  pipelines during warm-up and may compile the sequential and parallel variants differently; the
+  GC runs at different moments (2000000 products occupy hundreds of MiB); Windows scheduling,
+  turbo boost and other programs change thread timing; the common pool is shared with anything
+  else in the JVM. This is a simple harness, not JMH. Speed-ups for one size or workload say
+  nothing about another.
+- Consequence for the application: it processes files of a few to a few thousand lines with
+  light per-element work, which is the range where parallel streams lose or break even here.
+  ProductQueries therefore stays sequential.

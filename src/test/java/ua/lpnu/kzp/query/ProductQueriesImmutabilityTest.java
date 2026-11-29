@@ -30,6 +30,7 @@ class ProductQueriesImmutabilityTest {
                 query("availableProducts", ProductQueries::availableProducts),
                 query("productNames", ProductQueries::productNames),
                 query("warehouseValueByKind", ProductQueries::warehouseValueByKind),
+                query("warehouseValueByKindAndCategory", ProductQueries::warehouseValueByKindAndCategory),
                 query("priceStatistics", ProductQueries::priceStatistics),
                 query("topByPrice", items -> ProductQueries.topByPrice(items, ProductQueries.DEFAULT_TOP_N)),
                 query("findByName", items -> ProductQueries.findByName(items, "Чайник T")));

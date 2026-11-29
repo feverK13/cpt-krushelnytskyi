@@ -195,6 +195,7 @@ if both flags are given):
 |---|---|
 | `availableProducts` | products with stock > 0, input order; the section prints their count and names |
 | `warehouseValueByKind` | sum of `price * stock` per kind in an `EnumMap`; only kinds that occur |
+| `warehouseValueByKindAndCategory` | the same sum per kind, then per category (`EnumMap` of `TreeMap`, categories in natural order as stored); printed as indented rows under each kind |
 | `priceStatistics` | count, min, max, average and sum of prices (`DoubleSummaryStatistics`) |
 | `topByPrice` | first N = 5 by price descending, ties by name ascending |
 | `findByName` | `Optional` with the first product whose name equals `--find` exactly |
