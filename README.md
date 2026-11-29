@@ -12,8 +12,8 @@ JDK 21. No Maven installation is needed: the build uses the Maven Wrapper (`mvnw
 
 | Shell | Build | Run |
 |---|---|---|
-| Windows (cmd, PowerShell) | `.\mvnw.cmd -B clean verify` | `java -jar target/lab01-1.2.0.jar` |
-| Unix, Git Bash | `./mvnw -B clean verify` | `java -jar target/lab01-1.2.0.jar` |
+| Windows (cmd, PowerShell) | `.\mvnw.cmd -B clean verify` | `java -jar target/lab01-1.3.0.jar` |
+| Unix, Git Bash | `./mvnw -B clean verify` | `java -jar target/lab01-1.3.0.jar` |
 
 Console output is always UTF-8; legacy `cmd.exe` needs `chcp 65001` to display it correctly.
 
@@ -131,7 +131,7 @@ compact constructor rejects negative values; `Product.warrantyStock()` returns o
 
 ## Output
 
-Real output of `java -jar target/lab01-1.2.0.jar` for [data/input.csv](data/input.csv)
+Real output of `java -jar target/lab01-1.3.0.jar` for [data/input.csv](data/input.csv)
 (run on Windows; on Unix the path is printed as `data/input.csv`):
 
 ```text
@@ -205,7 +205,7 @@ Without valid records the section prints `Немає коректних запи
 small data set that shows the zero-stock filter, a price tie and a duplicate name:
 
 ```text
-java -jar target/lab01-1.2.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
+java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
 ```
 
 Expected output: `docs/baseline/lab4/output-queries-find.txt`.
@@ -234,19 +234,22 @@ printed to stderr and the run continues.
 
 ## Testing
 
-`./mvnw -B clean verify` runs 432 JUnit 5 tests, many of them parameterized:
+`./mvnw -B clean verify` runs 560 JUnit 5 tests, many of them parameterized:
 
 | Area | Covered |
 |---|---|
-| CLI parsing | defaults, every option, precedence, unknown arguments, missing values |
+| CLI parsing | defaults, every option, precedence, unknown arguments, missing values, `--find` without `--queries` |
 | Reading | LF/CRLF, BOM, blank lines, empty file, directory as input, malformed UTF-8 |
 | Validation | `Product.fromCsv`: every rule, boundaries (0, 0.01, `-0`, 400-digit price, `Integer.MAX_VALUE` and one above), whitespace and tabs, first failing field, raw text in messages |
 | Model | `Product` constructor and invariants, immutability, `Product.Builder`, `WarrantyStock` |
-| Metrics | known datasets, single record, rounding, stock sum above `Integer.MAX_VALUE`, no records |
+| Metrics | known datasets, single record, rounding, stock sum above `Integer.MAX_VALUE`, no records, warranty cost per kind |
+| Stream queries | `ProductQueries` on an 8-product fixture with hand-calculated values: stock boundary 0/1/2, price tie, top-N limits 0/1/5/8/100/-1, duplicate and absent names, empty and `null` input |
+| Loop vs stream | every query, `MetricsCalculator` and `WarrantyCostSummary.of` equal their former loop versions (kept in test sources) on the fixture, `data/input.csv` and empty input; doubles within 1e-9 |
+| Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
 | End-to-end | `Main.run` over fixture files in `src/test/resources/fixtures` and `data/input.csv` |
-| Behaviour | `GoldenReportTest`: console and report file equal the Lab 1 report, exit code 0 |
+| Behaviour | golden tests: default output equals the Lab 1 report, `--warranty-cost` the Lab 3 report, `--queries` hand-written reports (demo data, `--find`, `data/input.csv`, both sections, no valid records); default and `--warranty-cost` output equal `docs/baseline/lab4/` |
 
 JaCoCo enforces a minimum covered ratio in `verify`: 95% instructions and 90% branches
 (`pom.xml`). The HTML report is in `target/site/jacoco`; CI uploads it as `jacoco-report`.
@@ -271,6 +274,9 @@ src/main/java/ua/lpnu/kzp
 src/test/java      JUnit 5 tests
 src/test/resources/fixtures   CSV files for end-to-end tests
 src/test/resources/baseline   expected reports compared by the Golden*Test classes
+data/              input.csv (default input), queries-demo.csv (stream queries demo)
+docs/baseline/     output snapshots of each lab, checked for behaviour preservation
+docs/experiments/  standalone sequential vs parallel stream experiment and its results
 ai/                agent role definitions
 ```
 
@@ -282,10 +288,10 @@ cached. SpotBugs runs in `verify` and fails the build on findings. Each runner u
 shaded JAR as `jar-<os>-build-<N>`, where `N` is the workflow run number; `ubuntu-latest`
 also uploads `jacoco-report`. The job fails if the tests created `out/` in the project directory.
 
-The version is set in `pom.xml` (`1.2.0`) and a `v*` tag triggers CI. CI passes the run
+The version is set in `pom.xml` (`1.3.0`) and a `v*` tag triggers CI. CI passes the run
 number as `ci.build.number`; it goes into the JAR manifest (`Build-Number`) and into
-`--version`, which prints `1.2.0 (build 12)` in CI and `1.2.0 (build local)` for local builds.
-The version in `pom.xml`, in the tag `v1.2.0` and in the `--version` output is the same.
+`--version`, which prints `1.3.0 (build 12)` in CI and `1.3.0 (build local)` for local builds.
+The version in `pom.xml`, in the tag `v1.3.0` and in the `--version` output is the same.
 
 ## Lab 3: class hierarchy
 
@@ -337,7 +343,7 @@ classDiagram
 | `OtherProduct` | `price * 0.02 * years` |
 
 The result is in UAH, rounded to 2 decimals, and 0 when the warranty is 0 months. Run
-`java -jar target/lab01-1.2.0.jar --warranty-cost` to append the section to the report; the
+`java -jar target/lab01-1.3.0.jar --warranty-cost` to append the section to the report; the
 output for the sample file is in [docs/baseline/lab3/](docs/baseline/lab3/).
 
 ## Workflow
