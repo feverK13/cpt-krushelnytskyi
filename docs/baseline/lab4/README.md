@@ -15,6 +15,16 @@ java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --output out/repo
 java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --output out/report.txt --warranty-cost > docs/baseline/lab4/output-warranty-cost.txt
 ```
 
-Both runs exit with code 0. Line endings are LF (the console writes CRLF on Windows; the files
+Stream queries section (#70), generated from the build with `--queries` on `data/queries-demo.csv`:
+
+- `output-queries.txt`: run with `--queries`.
+- `output-queries-find.txt`: run with `--queries --find "Чайник T"`.
+
+```
+java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --input data/queries-demo.csv --output out/report.txt --queries > docs/baseline/lab4/output-queries.txt
+java -Dfile.encoding=UTF-8 -cp target/classes ua.lpnu.kzp.Main --input data/queries-demo.csv --output out/report.txt --queries --find "Чайник T" > docs/baseline/lab4/output-queries-find.txt
+```
+
+All runs exit with code 0. Line endings are LF (the console writes CRLF on Windows; the files
 are normalised to LF, as in `docs/baseline/lab3/`). The input path is printed as written on
 Windows (`data\input.csv`).

@@ -108,7 +108,8 @@ public final class Main {
 
     /**
      * Reads and validates the input, computes the metrics, prints the report and writes it to
-     * the output file.
+     * the output file. The warranty cost and stream queries sections are appended, in that
+     * order, when their flags are given.
      *
      * @param run    parsed configuration
      * @param out    stream for the report
@@ -140,6 +141,11 @@ public final class Main {
             logger.info("Main.run", "Warranty cost: " + summary.summary());
             report = ReportFormatter.format(
                     run.input(), metrics, input.skippedMessages(), summary);
+        }
+        if (run.queries()) {
+            logger.info("Main.run", "Stream queries section added"
+                    + run.find().map(name -> ", search name: " + name).orElse(""));
+            report += ReportFormatter.queriesSection(input.products(), run.find());
         }
         out.print(report);
         try {

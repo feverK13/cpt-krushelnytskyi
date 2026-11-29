@@ -18,7 +18,8 @@ public final class MetricsCalculator {
      * Computes the count, average price, longest warranty and total stock.
      *
      * <p>The stock is summed as {@code long}, so values near {@link Integer#MAX_VALUE} do not
-     * overflow.</p>
+     * overflow. The average uses {@code DoubleStream.average}, whose compensated summation may
+     * differ from a plain loop sum in the last bits.</p>
      *
      * @param products valid products
      * @return the metrics, or an empty optional if there are no products
@@ -28,17 +29,17 @@ public final class MetricsCalculator {
             return Optional.empty();
         }
 
-        double priceSum = 0;
-        int longestWarranty = Integer.MIN_VALUE;
-        long totalStock = 0;
-        for (Product product : products) {
-            WarrantyStock warrantyStock = product.warrantyStock();
-            priceSum += product.getPrice();
-            longestWarranty = Math.max(longestWarranty, warrantyStock.warrantyMonths());
-            totalStock += warrantyStock.stock();
-        }
+        double averagePrice = products.stream().mapToDouble(Product::getPrice).average().orElseThrow();
+        int longestWarranty = products.stream()
+                .map(Product::warrantyStock)
+                .mapToInt(WarrantyStock::warrantyMonths)
+                .max()
+                .orElseThrow();
+        long totalStock = products.stream()
+                .map(Product::warrantyStock)
+                .mapToLong(WarrantyStock::stock)
+                .sum();
 
-        int count = products.size();
-        return Optional.of(new Metrics(count, priceSum / count, longestWarranty, totalStock));
+        return Optional.of(new Metrics(products.size(), averagePrice, longestWarranty, totalStock));
     }
 }

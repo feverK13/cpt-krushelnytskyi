@@ -1,6 +1,8 @@
 package ua.lpnu.kzp.cli;
 
 import java.nio.file.Path;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Outcome of parsing the command line arguments.
@@ -22,13 +24,25 @@ public sealed interface CliParseResult {
      * @param output  resolved report output path
      * @param verbose whether log records must also be mirrored to stderr
      * @param warrantyCost whether the warranty cost section must be appended to the report
+     * @param queries whether the stream queries section must be appended to the report
+     * @param find    product name to search in the queries section, if given
      */
-    record Run(Path input, Path output, boolean verbose, boolean warrantyCost)
-            implements CliParseResult {
+    record Run(Path input, Path output, boolean verbose, boolean warrantyCost, boolean queries,
+               Optional<String> find) implements CliParseResult {
 
-        /** Creates a configuration without the warranty cost section. */
+        /** Rejects a {@code null} search name holder; use {@link Optional#empty()} instead. */
+        public Run {
+            Objects.requireNonNull(find, "find must not be null");
+        }
+
+        /** Creates a configuration without the warranty cost and queries sections. */
         public Run(Path input, Path output, boolean verbose) {
             this(input, output, verbose, false);
+        }
+
+        /** Creates a configuration without the queries section. */
+        public Run(Path input, Path output, boolean verbose, boolean warrantyCost) {
+            this(input, output, verbose, warrantyCost, false, Optional.empty());
         }
     }
 
