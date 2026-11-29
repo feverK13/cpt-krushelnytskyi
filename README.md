@@ -234,19 +234,22 @@ printed to stderr and the run continues.
 
 ## Testing
 
-`./mvnw -B clean verify` runs 432 JUnit 5 tests, many of them parameterized:
+`./mvnw -B clean verify` runs 560 JUnit 5 tests, many of them parameterized:
 
 | Area | Covered |
 |---|---|
-| CLI parsing | defaults, every option, precedence, unknown arguments, missing values |
+| CLI parsing | defaults, every option, precedence, unknown arguments, missing values, `--find` without `--queries` |
 | Reading | LF/CRLF, BOM, blank lines, empty file, directory as input, malformed UTF-8 |
 | Validation | `Product.fromCsv`: every rule, boundaries (0, 0.01, `-0`, 400-digit price, `Integer.MAX_VALUE` and one above), whitespace and tabs, first failing field, raw text in messages |
 | Model | `Product` constructor and invariants, immutability, `Product.Builder`, `WarrantyStock` |
-| Metrics | known datasets, single record, rounding, stock sum above `Integer.MAX_VALUE`, no records |
+| Metrics | known datasets, single record, rounding, stock sum above `Integer.MAX_VALUE`, no records, warranty cost per kind |
+| Stream queries | `ProductQueries` on an 8-product fixture with hand-calculated values: stock boundary 0/1/2, price tie, top-N limits 0/1/5/8/100/-1, duplicate and absent names, empty and `null` input |
+| Loop vs stream | every query, `MetricsCalculator` and `WarrantyCostSummary.of` equal their former loop versions (kept in test sources) on the fixture, `data/input.csv` and empty input; doubles within 1e-9 |
+| Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
 | End-to-end | `Main.run` over fixture files in `src/test/resources/fixtures` and `data/input.csv` |
-| Behaviour | `GoldenReportTest`: console and report file equal the Lab 1 report, exit code 0 |
+| Behaviour | golden tests: default output equals the Lab 1 report, `--warranty-cost` the Lab 3 report, `--queries` hand-written reports (demo data, `--find`, `data/input.csv`, both sections, no valid records); default and `--warranty-cost` output equal `docs/baseline/lab4/` |
 
 JaCoCo enforces a minimum covered ratio in `verify`: 95% instructions and 90% branches
 (`pom.xml`). The HTML report is in `target/site/jacoco`; CI uploads it as `jacoco-report`.
@@ -271,6 +274,9 @@ src/main/java/ua/lpnu/kzp
 src/test/java      JUnit 5 tests
 src/test/resources/fixtures   CSV files for end-to-end tests
 src/test/resources/baseline   expected reports compared by the Golden*Test classes
+data/              input.csv (default input), queries-demo.csv (stream queries demo)
+docs/baseline/     output snapshots of each lab, checked for behaviour preservation
+docs/experiments/  standalone sequential vs parallel stream experiment and its results
 ai/                agent role definitions
 ```
 
