@@ -3,11 +3,11 @@ package ua.lpnu.kzp.metrics;
 import ua.lpnu.kzp.model.Product;
 import ua.lpnu.kzp.model.ProductKind;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Warranty cost of the valid products grouped by {@link ProductKind}.
@@ -45,29 +45,25 @@ public record WarrantyCostSummary(List<Group> groups, double total) {
     /**
      * Groups the products by kind and sums their warranty costs.
      *
+     * <p>The {@link EnumMap} keeps the groups in {@link ProductKind} order and each group keeps
+     * input order, so the representative is the first product of its kind.</p>
+     *
      * @param products valid products, may be empty
      * @return the summary; with no products it has no groups and a total of 0
      */
     public static WarrantyCostSummary of(List<Product> products) {
-        Map<ProductKind, List<Product>> byKind = new EnumMap<>(ProductKind.class);
-        for (Product product : products) {
-            byKind.computeIfAbsent(product.kind(), kind -> new ArrayList<>()).add(product);
-        }
-        List<Group> groups = new ArrayList<>();
-        double total = 0;
-        for (ProductKind kind : ProductKind.values()) {
-            List<Product> members = byKind.get(kind);
-            if (members == null) {
-                continue;
-            }
-            double subtotal = 0;
-            for (Product member : members) {
-                subtotal += member.warrantyCost();
-            }
-            groups.add(new Group(kind, members.size(), subtotal, members.get(0)));
-            total += subtotal;
-        }
+        Map<ProductKind, List<Product>> byKind = products.stream().collect(Collectors.groupingBy(
+                Product::kind, () -> new EnumMap<>(ProductKind.class), Collectors.toList()));
+        List<Group> groups = byKind.entrySet().stream()
+                .map(entry -> group(entry.getKey(), entry.getValue()))
+                .toList();
+        double total = groups.stream().mapToDouble(Group::subtotal).sum();
         return new WarrantyCostSummary(groups, total);
+    }
+
+    private static Group group(ProductKind kind, List<Product> members) {
+        double subtotal = members.stream().mapToDouble(Product::warrantyCost).sum();
+        return new Group(kind, members.size(), subtotal, members.get(0));
     }
 
     /**
