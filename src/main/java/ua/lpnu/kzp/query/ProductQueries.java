@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -63,6 +64,27 @@ public final class ProductQueries {
                 () -> new EnumMap<>(ProductKind.class),
                 Collectors.summingDouble(p -> p.getPrice() * p.getStock())));
         return Collections.unmodifiableMap(sums);
+    }
+
+    /**
+     * Returns the warehouse value ({@code price * stock}) summed per kind and, inside each kind,
+     * per category as stored in the product. Kinds follow {@link ProductKind} order, categories
+     * their natural {@code String} order; kinds and categories without products are absent. Both
+     * map levels are unmodifiable.
+     *
+     * @throws NullPointerException if {@code items} is null
+     */
+    public static Map<ProductKind, Map<String, Double>> warehouseValueByKindAndCategory(List<Product> items) {
+        EnumMap<ProductKind, Map<String, Double>> byKind = stream(items).collect(Collectors.groupingBy(
+                Product::kind,
+                () -> new EnumMap<>(ProductKind.class),
+                Collectors.collectingAndThen(
+                        Collectors.groupingBy(
+                                Product::getCategory,
+                                TreeMap::new,
+                                Collectors.summingDouble(p -> p.getPrice() * p.getStock())),
+                        Collections::unmodifiableMap)));
+        return Collections.unmodifiableMap(byKind);
     }
 
     /**

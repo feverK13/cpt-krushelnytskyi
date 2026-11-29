@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Reference loop implementations of the {@link ProductQueries} methods, kept only for
@@ -41,6 +42,20 @@ final class LegacyProductLoops {
         for (Product p : items) {
             double previous = result.containsKey(p.kind()) ? result.get(p.kind()) : 0.0;
             result.put(p.kind(), previous + p.getPrice() * p.getStock());
+        }
+        return result;
+    }
+
+    static Map<ProductKind, Map<String, Double>> warehouseValueByKindAndCategory(List<Product> items) {
+        Map<ProductKind, Map<String, Double>> result = new EnumMap<>(ProductKind.class);
+        for (Product p : items) {
+            Map<String, Double> byCategory = result.get(p.kind());
+            if (byCategory == null) {
+                byCategory = new TreeMap<>();
+                result.put(p.kind(), byCategory);
+            }
+            double previous = byCategory.containsKey(p.getCategory()) ? byCategory.get(p.getCategory()) : 0.0;
+            byCategory.put(p.getCategory(), previous + p.getPrice() * p.getStock());
         }
         return result;
     }

@@ -78,6 +78,20 @@ class ProductQueriesEquivalenceTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("controlSets")
+    void twoLevelGroupingIsEqual(String label, List<Product> items) {
+        Map<ProductKind, Map<String, Double>> expected = LegacyProductLoops.warehouseValueByKindAndCategory(items);
+        Map<ProductKind, Map<String, Double>> actual = ProductQueries.warehouseValueByKindAndCategory(items);
+
+        assertEquals(List.copyOf(expected.keySet()), List.copyOf(actual.keySet()));
+        expected.forEach((kind, categories) -> {
+            assertEquals(List.copyOf(categories.keySet()), List.copyOf(actual.get(kind).keySet()), kind.name());
+            categories.forEach((category, value) ->
+                    assertEquals(value, actual.get(kind).get(category), TOLERANCE, category));
+        });
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("controlSets")
     void statisticsAreEqual(String label, List<Product> items) {
         double[] expected = LegacyProductLoops.priceStatistics(items);
         DoubleSummaryStatistics actual = ProductQueries.priceStatistics(items);
