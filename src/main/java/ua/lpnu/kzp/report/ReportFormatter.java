@@ -99,7 +99,7 @@ public final class ReportFormatter {
      * Builds the "Потокові запити:" section from the {@link ProductQueries} results.
      *
      * <p>The section starts with a blank line and lists the in-stock count and names, the
-     * warehouse value per kind, price statistics, the top {@value ProductQueries#DEFAULT_TOP_N}
+     * warehouse value per kind and per kind and category, price statistics, the top {@value ProductQueries#DEFAULT_TOP_N}
      * by price and, if a name is given, the search result. With no products every subsection
      * prints an explicit "no records" line instead of numbers, so the infinite min/max of empty
      * statistics are never shown.</p>
@@ -125,6 +125,7 @@ public final class ReportFormatter {
         section.append(values.entrySet().stream()
                 .map(e -> String.format(Locale.ROOT, ROW, e.getKey().label(), money(e.getValue())))
                 .collect(Collectors.joining()));
+        section.append(valueByKindAndCategory(ProductQueries.warehouseValueByKindAndCategory(products)));
 
         section.append(String.format(Locale.ROOT, "Статистика цін:%n"));
         DoubleSummaryStatistics stats = ProductQueries.priceStatistics(products);
@@ -150,6 +151,20 @@ public final class ReportFormatter {
 
         find.ifPresent(name -> section.append(findLine(name, ProductQueries.findByName(products, name))));
         return section.toString();
+    }
+
+    private static String valueByKindAndCategory(Map<ProductKind, Map<String, Double>> values) {
+        String heading = String.format(Locale.ROOT, "Вартість складу за видом і категорією:%n");
+        if (values.isEmpty()) {
+            return heading + String.format(Locale.ROOT, "%s%n", NO_RECORDS);
+        }
+        return heading + values.entrySet().stream()
+                .map(kind -> String.format(Locale.ROOT, "%s:%n", kind.getKey().label())
+                        + kind.getValue().entrySet().stream()
+                                .map(category -> String.format(Locale.ROOT, ROW,
+                                        "  " + category.getKey(), money(category.getValue())))
+                                .collect(Collectors.joining()))
+                .collect(Collectors.joining());
     }
 
     private static String findLine(String name, Optional<Product> found) {
