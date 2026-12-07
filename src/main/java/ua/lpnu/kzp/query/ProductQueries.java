@@ -53,6 +53,20 @@ public final class ProductQueries {
     }
 
     /**
+     * Returns the warehouse value ({@code price * stock}) summed per category as stored in the
+     * product. The map iterates in natural {@code String} order of the categories and is unmodifiable.
+     *
+     * @throws NullPointerException if {@code items} is null
+     */
+    public static Map<String, Double> warehouseValueByCategory(List<Product> items) {
+        TreeMap<String, Double> sums = stream(items).collect(Collectors.groupingBy(
+                Product::getCategory,
+                TreeMap::new,
+                Collectors.summingDouble(p -> p.getPrice() * p.getStock())));
+        return Collections.unmodifiableMap(sums);
+    }
+
+    /**
      * Returns the warehouse value ({@code price * stock}) summed per product kind; kinds without
      * products are absent. The map iterates in {@link ProductKind} declaration order.
      *

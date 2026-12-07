@@ -37,6 +37,15 @@ final class LegacyProductLoops {
         return result;
     }
 
+    static Map<String, Double> warehouseValueByCategory(List<Product> items) {
+        Map<String, Double> result = new TreeMap<>();
+        for (Product p : items) {
+            double previous = result.containsKey(p.getCategory()) ? result.get(p.getCategory()) : 0.0;
+            result.put(p.getCategory(), previous + p.getPrice() * p.getStock());
+        }
+        return result;
+    }
+
     static Map<ProductKind, Double> warehouseValueByKind(List<Product> items) {
         Map<ProductKind, Double> result = new EnumMap<>(ProductKind.class);
         for (Product p : items) {
