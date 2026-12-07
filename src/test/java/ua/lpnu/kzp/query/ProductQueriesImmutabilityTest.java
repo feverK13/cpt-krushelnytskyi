@@ -29,6 +29,7 @@ class ProductQueriesImmutabilityTest {
         return Stream.of(
                 query("availableProducts", ProductQueries::availableProducts),
                 query("productNames", ProductQueries::productNames),
+                query("warehouseValueByCategory", ProductQueries::warehouseValueByCategory),
                 query("warehouseValueByKind", ProductQueries::warehouseValueByKind),
                 query("warehouseValueByKindAndCategory", ProductQueries::warehouseValueByKindAndCategory),
                 query("priceStatistics", ProductQueries::priceStatistics),
@@ -84,5 +85,13 @@ class ProductQueriesImmutabilityTest {
 
         assertThrows(UnsupportedOperationException.class, () -> value.put(ProductKind.OTHER, 0.0));
         assertThrows(UnsupportedOperationException.class, () -> value.remove(ProductKind.LAPTOP));
+    }
+
+    @Test
+    void categoryMapResultRejectsModification() {
+        Map<String, Double> value = ProductQueries.warehouseValueByCategory(QueryFixtures.products());
+
+        assertThrows(UnsupportedOperationException.class, () -> value.put("Планшети", 0.0));
+        assertThrows(UnsupportedOperationException.class, () -> value.remove("Миші"));
     }
 }
