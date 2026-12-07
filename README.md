@@ -248,6 +248,7 @@ printed to stderr and the run continues.
 | Loop vs stream | every query, `MetricsCalculator` and `WarrantyCostSummary.of` equal their former loop versions (kept in test sources) on the fixture, `data/input.csv` and empty input; doubles within 1e-9 |
 | Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Storage | `Repository<T>`: insertion order, immutable and isolated snapshots, `find` with `Predicate<? super T>`, non-`Product` type, `null` rejected; `DataStorageException` is checked and keeps message and cause |
+| CSV export | `CsvParser` state machine (quotes, `""`, line breaks in fields, LF/CR/CRLF, errors); `CsvExporter` on test-only types (field-name order, superclass fields, escaping, number format, empty list, UTF-8, truncation, I/O cause); `Product.fromFields` validation order; round trip of 6 products incl. comma, quote and line break in one name |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
 | End-to-end | `Main.run` over fixture files in `src/test/resources/fixtures` and `data/input.csv` |
@@ -266,6 +267,7 @@ src/main/java/ua/lpnu/kzp
   cli/      CliParser, CliParseResult   argument parsing
   data/     CsvReader, InputProcessor   reading lines and storing the valid products
             Repository, DataStorageException   generic in-memory storage, checked storage error
+            CsvColumn, CsvParser, CsvExporter   column annotation, quoted-CSV parser, reflective CSV export
   model/    Product (sealed), Laptop, Peripheral, OtherProduct, ProductKind, ProductDescriber,
             WarrantyStock, ProductValidationException, RecordField, ValidationError
             the entity hierarchy with Product.of and Product.fromCsv, its invariants and the
