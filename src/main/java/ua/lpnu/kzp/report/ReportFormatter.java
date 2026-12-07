@@ -99,7 +99,8 @@ public final class ReportFormatter {
      * Builds the "Потокові запити:" section from the {@link ProductQueries} results.
      *
      * <p>The section starts with a blank line and lists the in-stock count and names, the
-     * warehouse value per kind and per kind and category, price statistics, the top {@value ProductQueries#DEFAULT_TOP_N}
+     * warehouse value per category, per kind and per kind and category, price statistics, the top
+     * {@value ProductQueries#DEFAULT_TOP_N}
      * by price and, if a name is given, the search result. With no products every subsection
      * prints an explicit "no records" line instead of numbers, so the infinite min/max of empty
      * statistics are never shown.</p>
@@ -116,6 +117,15 @@ public final class ReportFormatter {
         section.append(String.format(Locale.ROOT, "Товарів у наявності (залишок > 0): %d%n", available.size()));
         section.append(String.format(Locale.ROOT, "Назви в наявності: %s%n",
                 available.isEmpty() ? "немає" : String.join(", ", available)));
+
+        section.append(String.format(Locale.ROOT, "Вартість складу за категорією:%n"));
+        Map<String, Double> byCategory = ProductQueries.warehouseValueByCategory(products);
+        if (byCategory.isEmpty()) {
+            section.append(String.format(Locale.ROOT, "%s%n", NO_RECORDS));
+        }
+        section.append(byCategory.entrySet().stream()
+                .map(e -> String.format(Locale.ROOT, ROW, e.getKey(), money(e.getValue())))
+                .collect(Collectors.joining()));
 
         section.append(String.format(Locale.ROOT, "Вартість складу за видом:%n"));
         Map<ProductKind, Double> values = ProductQueries.warehouseValueByKind(products);
