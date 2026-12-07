@@ -194,6 +194,7 @@ if both flags are given):
 | Query | Result |
 |---|---|
 | `availableProducts` | products with stock > 0, input order; the section prints their count and names |
+| `warehouseValueByCategory` | sum of `price * stock` per category as stored, in a `TreeMap` (natural order); printed first as "Вартість складу за категорією:" |
 | `warehouseValueByKind` | sum of `price * stock` per kind in an `EnumMap`; only kinds that occur |
 | `warehouseValueByKindAndCategory` | the same sum per kind, then per category (`EnumMap` of `TreeMap`, categories in natural order as stored); printed as indented rows under each kind |
 | `priceStatistics` | count, min, max, average and sum of prices (`DoubleSummaryStatistics`) |
@@ -208,7 +209,7 @@ small data set that shows the zero-stock filter, a price tie and a duplicate nam
 java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
 ```
 
-Expected output: `docs/baseline/lab4/output-queries-find.txt`.
+Expected output: `src/test/resources/baseline/lab4-queries-demo-find.txt`.
 
 ## Exit codes
 
@@ -243,7 +244,7 @@ printed to stderr and the run continues.
 | Validation | `Product.fromCsv`: every rule, boundaries (0, 0.01, `-0`, 400-digit price, `Integer.MAX_VALUE` and one above), whitespace and tabs, first failing field, raw text in messages |
 | Model | `Product` constructor and invariants, immutability, `Product.Builder`, `WarrantyStock` |
 | Metrics | known datasets, single record, rounding, stock sum above `Integer.MAX_VALUE`, no records, warranty cost per kind |
-| Stream queries | `ProductQueries` on an 8-product fixture with hand-calculated values: stock boundary 0/1/2, price tie, top-N limits 0/1/5/8/100/-1, duplicate and absent names, empty and `null` input |
+| Stream queries | `ProductQueries` on an 8-product fixture with hand-calculated values: category sums in natural order, stock boundary 0/1/2, price tie, top-N limits 0/1/5/8/100/-1, duplicate and absent names, empty and `null` input |
 | Loop vs stream | every query, `MetricsCalculator` and `WarrantyCostSummary.of` equal their former loop versions (kept in test sources) on the fixture, `data/input.csv` and empty input; doubles within 1e-9 |
 | Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |

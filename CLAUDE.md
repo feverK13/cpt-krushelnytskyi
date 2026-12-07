@@ -97,7 +97,9 @@ Lab 2 and Lab 3 rules above stay in force.
   unmodifiable.
 - Variant 10 queries:
   - filter `stock > 0`; map to names;
-  - `groupingBy` warehouse value (`price * stock`) by `ProductKind` into an `EnumMap`;
+  - `groupingBy` warehouse value (`price * stock`) by category via `warehouseValueByCategory` into a
+    `TreeMap`; Lab 4 first grouped by `ProductKind`, corrected in Lab 5 under #82; the by-kind and
+    two-level queries stay;
   - `summarizingDouble` over price; empty input handled explicitly, the infinite min/max are
     never printed;
   - top-N (N = 5 in the report) by price descending, then name ascending: `reversed()` is applied
