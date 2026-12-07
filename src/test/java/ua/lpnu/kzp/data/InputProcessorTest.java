@@ -54,7 +54,7 @@ class InputProcessorTest {
                 "А;К;1;1;1", "Б;К;2;2;2", "В;К;3;3;3"));
 
         assertEquals(List.of("А", "Б", "В"),
-                result.products().stream().map(p -> p.getName()).toList());
+                result.products().all().stream().map(p -> p.getName()).toList());
         assertTrue(result.skippedMessages().isEmpty());
     }
 
@@ -63,7 +63,7 @@ class InputProcessorTest {
         InputProcessor.ProcessedInput result = process(linesWithAt(42, "   "));
 
         assertEquals(List.of("Рядок 42: порожній рядок"), result.skippedMessages());
-        assertEquals(41, result.products().size());
+        assertEquals(41, result.products().all().size());
     }
 
     static Stream<Arguments> ukrainianMessages() {
@@ -110,7 +110,7 @@ class InputProcessorTest {
         InputProcessor.ProcessedInput result = process(List.of(
                 VALID, "Монітор;Монітори;абв;1;1", "", "a;b;c;d", VALID, "Монітор;Монітори;1;1;-3"));
 
-        assertEquals(2, result.products().size());
+        assertEquals(2, result.products().all().size());
         assertEquals(
                 List.of(
                         "Рядок 2: ціна: не є числом: \"абв\"",
@@ -128,8 +128,8 @@ class InputProcessorTest {
                 "А;К;100.00;12;5", "Б;К;абв;1;1", "Б;К;200.50;24;0", "", "Г;К;0;1;1",
                 "В;К;300.25;6;10", "Д;К;1;1;-1", "a;b;c");
 
-        Metrics expected = MetricsCalculator.calculate(process(valid).products()).orElseThrow();
-        Metrics actual = MetricsCalculator.calculate(process(mixed).products()).orElseThrow();
+        Metrics expected = MetricsCalculator.calculate(process(valid).products().all()).orElseThrow();
+        Metrics actual = MetricsCalculator.calculate(process(mixed).products().all()).orElseThrow();
 
         assertEquals(expected, actual);
         assertEquals(3, actual.validCount());

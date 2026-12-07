@@ -8,6 +8,7 @@ import ua.lpnu.kzp.logging.AppLogger;
 import ua.lpnu.kzp.metrics.Metrics;
 import ua.lpnu.kzp.metrics.MetricsCalculator;
 import ua.lpnu.kzp.metrics.WarrantyCostSummary;
+import ua.lpnu.kzp.model.Product;
 import ua.lpnu.kzp.report.ReportFormatter;
 import ua.lpnu.kzp.report.ReportWriter;
 
@@ -130,14 +131,15 @@ public final class Main {
         logger.info("Main.run", "Read " + lines.size() + " lines from " + run.input());
 
         InputProcessor.ProcessedInput input = InputProcessor.process(lines, logger);
+        List<Product> products = input.products().all();
 
-        Optional<Metrics> metrics = MetricsCalculator.calculate(input.products());
+        Optional<Metrics> metrics = MetricsCalculator.calculate(products);
         logger.info("Main.run", metrics.map(m -> "Metrics: " + m.summary())
                 .orElse("No valid records, metrics are not computed"));
 
         String report = ReportFormatter.format(run.input(), metrics, input.skippedMessages());
         if (run.warrantyCost()) {
-            WarrantyCostSummary summary = WarrantyCostSummary.of(input.products());
+            WarrantyCostSummary summary = WarrantyCostSummary.of(products);
             logger.info("Main.run", "Warranty cost: " + summary.summary());
             report = ReportFormatter.format(
                     run.input(), metrics, input.skippedMessages(), summary);
@@ -145,7 +147,7 @@ public final class Main {
         if (run.queries()) {
             logger.info("Main.run", "Stream queries section added"
                     + run.find().map(name -> ", search name: " + name).orElse(""));
-            report += ReportFormatter.queriesSection(input.products(), run.find());
+            report += ReportFormatter.queriesSection(products, run.find());
         }
         out.print(report);
         try {
