@@ -1,7 +1,12 @@
 package ua.lpnu.kzp.model;
 
+import ua.lpnu.kzp.data.CsvColumn;
+import ua.lpnu.kzp.data.CsvParser;
+import ua.lpnu.kzp.data.DataStorageException;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -29,11 +34,23 @@ public abstract sealed class Product permits Laptop, Peripheral, OtherProduct {
     private static final BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
     private static final BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
 
+    // Column positions of the export format (Java field names sorted, see CsvExporter).
+    private static final int EXPORT_CATEGORY = 0;
+    private static final int EXPORT_NAME = 1;
+    private static final int EXPORT_PRICE = 2;
+    private static final int EXPORT_STOCK = 3;
+    private static final int EXPORT_WARRANTY_MONTHS = 4;
+
     private final ProductKind kind;
+    @CsvColumn("назва")
     private final String name;
+    @CsvColumn("категорія")
     private final String category;
+    @CsvColumn("ціна")
     private final double price;
+    @CsvColumn("гарантія")
     private final int warrantyMonths;
+    @CsvColumn("залишок")
     private final int stock;
 
     /**
@@ -130,6 +147,46 @@ public abstract sealed class Product permits Laptop, Peripheral, OtherProduct {
                 RecordField.WARRANTY_MONTHS, fields[RecordField.WARRANTY_MONTHS.index()].strip());
         int stock = parseInt(RecordField.STOCK, fields[RecordField.STOCK.index()].strip());
         return of(name, category, price, warrantyMonths, stock);
+    }
+
+    /**
+     * Creates a product from the fields of one exported CSV record, in export column order:
+     * category, name, price, stock, warrantyMonths.
+     *
+     * <p>Fields are checked with the same rules and in the same order as {@link #fromCsv} (name,
+     * category, price, warrantyMonths, stock).</p>
+     *
+     * @throws NullPointerException if {@code fields} or one of its elements is {@code null}
+     * @throws DataStorageException for a wrong field count (no cause) or an invalid field (the cause is the
+     *                              {@link ProductValidationException})
+     */
+    public static Product fromFields(List<String> fields) throws DataStorageException {
+        Objects.requireNonNull(fields, "fields");
+        if (fields.size() != FIELD_COUNT) {
+            throw new DataStorageException(
+                    "Expected " + FIELD_COUNT + " fields in an exported record, got " + fields.size());
+        }
+        try {
+            String name = checkName(fields.get(EXPORT_NAME));
+            String category = checkCategory(fields.get(EXPORT_CATEGORY));
+            double price = parsePrice(fields.get(EXPORT_PRICE).strip());
+            int warrantyMonths = parseInt(
+                    RecordField.WARRANTY_MONTHS, fields.get(EXPORT_WARRANTY_MONTHS).strip());
+            int stock = parseInt(RecordField.STOCK, fields.get(EXPORT_STOCK).strip());
+            return of(name, category, price, warrantyMonths, stock);
+        } catch (ProductValidationException e) {
+            throw new DataStorageException("Invalid exported record: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Parses one record of the export format ({@link CsvParser}) and creates the product with
+     * {@link #fromFields}.
+     *
+     * @throws DataStorageException if the text is not exactly one well-formed record or a field is invalid
+     */
+    public static Product fromExportedCsv(String line) throws DataStorageException {
+        return fromFields(CsvParser.parse(line));
     }
 
     private static double parsePrice(String raw) {
