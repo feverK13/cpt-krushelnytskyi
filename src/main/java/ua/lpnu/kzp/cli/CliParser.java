@@ -10,8 +10,12 @@ import java.util.Optional;
  *
  * <p>Recognised options: {@code --help}, {@code --version}, {@code --input <path>},
  * {@code --output <path>}, {@code --verbose}, {@code --warranty-cost}, {@code --queries},
- * {@code --find <name>} (only together with {@code --queries}). {@code --help} takes precedence over every other
- * argument, and {@code --version} takes precedence over any parsing error.</p>
+ * {@code --find <name>} (only together with {@code --queries}), {@code --export <path>}. For a repeated option the
+ * last occurrence wins. {@code --help} takes precedence over every other argument, and {@code --version} takes
+ * precedence over any parsing error.</p>
+ *
+ * <p>The export path must differ from the input and the output path; paths are compared after
+ * {@code toAbsolutePath().normalize()}, without resolving symbolic links.</p>
  */
 public final class CliParser {
 
@@ -29,6 +33,7 @@ public final class CliParser {
     private static final String WARRANTY_COST_OPTION = "--warranty-cost";
     private static final String QUERIES_OPTION = "--queries";
     private static final String FIND_OPTION = "--find";
+    private static final String EXPORT_OPTION = "--export";
 
     private CliParser() {
     }
@@ -57,6 +62,7 @@ public final class CliParser {
         boolean warrantyCost = false;
         boolean queries = false;
         String find = null;
+        Path export = null;
 
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
@@ -82,6 +88,12 @@ public final class CliParser {
                     }
                     find = args[++i];
                 }
+                case EXPORT_OPTION -> {
+                    if (i + 1 >= args.length) {
+                        return missingValueError(EXPORT_OPTION);
+                    }
+                    export = Path.of(args[++i]);
+                }
                 default -> {
                     return unknownArgumentError(arg);
                 }
@@ -95,7 +107,27 @@ public final class CliParser {
                     FIND_OPTION, QUERIES_OPTION));
         }
 
-        return new CliParseResult.Run(input, output, verbose, warrantyCost, queries, Optional.ofNullable(find));
+        if (export != null && sameFile(export, input)) {
+            return exportClashError(INPUT_OPTION);
+        }
+        if (export != null && sameFile(export, output)) {
+            return exportClashError(OUTPUT_OPTION);
+        }
+
+        return new CliParseResult.Run(input, output, verbose, warrantyCost, queries, Optional.ofNullable(find),
+                Optional.ofNullable(export));
+    }
+
+    // Pure path comparison without file system access: symbolic links are not resolved.
+    private static boolean sameFile(Path first, Path second) {
+        return first.toAbsolutePath().normalize().equals(second.toAbsolutePath().normalize());
+    }
+
+    private static CliParseResult.Error exportClashError(String option) {
+        return new CliParseResult.Error(String.format(
+                Locale.ROOT,
+                "Параметр %s не може вказувати на той самий файл, що й %s. Використайте --help для довідки.%n",
+                EXPORT_OPTION, option));
     }
 
     private static final List<String> USAGE_LINES = List.of(
@@ -109,7 +141,8 @@ public final class CliParser {
             "  --verbose           дублювати журнал подій у stderr",
             "  --warranty-cost     додати до звіту розділ \"Гарантійна вартість:\"",
             "  --queries           додати до звіту розділ \"Потокові запити:\"",
-            "  --find <назва>      знайти товар за точною назвою (лише разом із --queries)");
+            "  --find <назва>      знайти товар за точною назвою (лише разом із --queries)",
+            "  --export <шлях>     записати коректні товари у CSV-файл (кома, заголовок; цей файл не читається через --input)");
 
     /**
      * Renders the Ukrainian usage text shown for {@code --help}.
