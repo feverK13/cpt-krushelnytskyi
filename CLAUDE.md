@@ -9,7 +9,7 @@ total stock (sum of `stock`, type long).
 ## Language
 - Code, javadoc, docs, commits, issues, PRs, logs: English.
 - Program report and skipped-line messages: Ukrainian, money in "грн".
-- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`) are written in Ukrainian; do not edit them unless asked.
+- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`, `docs/REPORT-lab4.md`) are written in Ukrainian; do not edit them unless asked.
 
 ## Build
 - Maven only through the Wrapper: `./mvnw -B clean verify` (Git Bash/Unix), `.\mvnw.cmd -B clean verify` (cmd).
