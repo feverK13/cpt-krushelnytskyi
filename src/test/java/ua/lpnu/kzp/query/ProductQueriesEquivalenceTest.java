@@ -53,7 +53,7 @@ class ProductQueriesEquivalenceTest {
         PrintStream silent = new PrintStream(OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8);
         try (AppLogger logger = AppLogger.create(logFile, false, silent)) {
             List<String> lines = CsvReader.readLines(Path.of("data", "input.csv"));
-            return InputProcessor.process(lines, logger).products();
+            return InputProcessor.process(lines, logger).products().all();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

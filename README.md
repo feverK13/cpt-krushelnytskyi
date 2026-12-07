@@ -247,6 +247,7 @@ printed to stderr and the run continues.
 | Stream queries | `ProductQueries` on an 8-product fixture with hand-calculated values: category sums in natural order, stock boundary 0/1/2, price tie, top-N limits 0/1/5/8/100/-1, duplicate and absent names, empty and `null` input |
 | Loop vs stream | every query, `MetricsCalculator` and `WarrantyCostSummary.of` equal their former loop versions (kept in test sources) on the fixture, `data/input.csv` and empty input; doubles within 1e-9 |
 | Immutability | no query changes its input (size, order, elements); list and map results reject modification |
+| Storage | `Repository<T>`: insertion order, immutable and isolated snapshots, `find` with `Predicate<? super T>`, non-`Product` type, `null` rejected; `DataStorageException` is checked and keeps message and cause |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
 | End-to-end | `Main.run` over fixture files in `src/test/resources/fixtures` and `data/input.csv` |
@@ -263,7 +264,8 @@ branches that the application's paths never reach.
 src/main/java/ua/lpnu/kzp
   Main, ConsoleStreams, AppVersion   entry point and orchestration, UTF-8 console, version info
   cli/      CliParser, CliParseResult   argument parsing
-  data/     CsvReader, InputProcessor   reading lines and building the list of products
+  data/     CsvReader, InputProcessor   reading lines and storing the valid products
+            Repository, DataStorageException   generic in-memory storage, checked storage error
   model/    Product (sealed), Laptop, Peripheral, OtherProduct, ProductKind, ProductDescriber,
             WarrantyStock, ProductValidationException, RecordField, ValidationError
             the entity hierarchy with Product.of and Product.fromCsv, its invariants and the

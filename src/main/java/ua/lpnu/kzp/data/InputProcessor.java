@@ -23,12 +23,24 @@ public final class InputProcessor {
      * @param products        every valid product, in file order
      * @param skippedMessages Ukrainian messages for every skipped line, in file order
      */
-    public record ProcessedInput(List<Product> products, List<String> skippedMessages) {
+    public record ProcessedInput(Repository<Product> products, List<String> skippedMessages) {
 
-        /** Creates the outcome with defensive copies of both lists. */
+        /** Creates the outcome with defensive copies of the repository and the messages. */
         public ProcessedInput {
-            products = List.copyOf(products);
+            products = copyOf(products);
             skippedMessages = List.copyOf(skippedMessages);
+        }
+
+        /** Returns a copy of the repository, so the outcome cannot be changed through it. */
+        @Override
+        public Repository<Product> products() {
+            return copyOf(products);
+        }
+
+        private static Repository<Product> copyOf(Repository<Product> source) {
+            Repository<Product> copy = new Repository<>();
+            source.all().forEach(copy::add);
+            return copy;
         }
     }
 
@@ -40,7 +52,7 @@ public final class InputProcessor {
      * @return the valid products and the skipped-line messages
      */
     public static ProcessedInput process(List<String> lines, AppLogger logger) {
-        List<Product> products = new ArrayList<>();
+        Repository<Product> products = new Repository<>();
         List<String> skippedMessages = new ArrayList<>();
 
         for (int index = 0; index < lines.size(); index++) {
@@ -60,7 +72,7 @@ public final class InputProcessor {
 
         logger.info(
                 "InputProcessor.process",
-                "Validation summary: " + products.size() + " valid, " + skippedMessages.size() + " skipped");
+                "Validation summary: " + products.all().size() + " valid, " + skippedMessages.size() + " skipped");
         return new ProcessedInput(products, skippedMessages);
     }
 
