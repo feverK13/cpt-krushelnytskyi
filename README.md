@@ -29,6 +29,7 @@ Console output is always UTF-8; legacy `cmd.exe` needs `chcp 65001` to display i
 | `--warranty-cost` | Append the "Гарантійна вартість:" section to the report | off |
 | `--queries` | Append the "Потокові запити:" section to the report | off |
 | `--find <name>` | Search a product by exact name in the queries section; requires `--queries` | - |
+| `--export <path>` | Write the valid products to a CSV file after the report (see "CSV export"); must differ from `--input` and `--output` | - |
 
 `--find` without `--queries` is an argument error (exit code 2).
 `--help` takes precedence over every other argument, `--version` over any argument error;
@@ -211,13 +212,65 @@ java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --queries --find 
 
 Expected output: `src/test/resources/baseline/lab4-queries-demo-find.txt`.
 
+## CSV export
+
+`--export <path>` writes the valid products, in input order, with `CsvExporter` after the report
+file was written; the console gets one more line, `Експортовано записів: N, файл: <path>`. Without
+valid records the file holds only the header (exit code stays 1).
+
+- Header line: `категорія,назва,ціна,залишок,гарантія`. Columns are the `@CsvColumn` fields of
+  `Product` sorted by Java field name (category, name, price, stock, warrantyMonths); `kind` is
+  derived and not exported.
+- Separator `,`. A value that contains a comma, a quote or a line break is wrapped in quotes with
+  inner quotes doubled; headers are escaped the same way.
+- UTF-8; every line, the last one included, ends with `System.lineSeparator()`.
+- Prices are plain decimals (`BigDecimal.valueOf(d).toPlainString()`): `30000.0`, `1500.5`.
+- The file is created or replaced; missing parent directories are created.
+
+The export format differs from the input format (`;`, no header): `--input` cannot read an
+exported file. `CsvParser` and `Product.fromFields` read it back. If the export path equals the
+`--input` or the `--output` path after `toAbsolutePath().normalize()`, the arguments are rejected
+(exit code 2); the comparison does not resolve symbolic links, so a link to the input file is not
+detected.
+
+```text
+java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --export out/products.csv
+```
+
+`out/products.csv`:
+
+```text
+категорія,назва,ціна,залишок,гарантія
+Ноутбуки,Ноутбук A,30000.0,2,24
+Ноутбуки,Ноутбук B,20000.0,0,24
+Монітори,Монітор X,8000.0,1,36
+Миші,Миша M,8000.0,5,12
+Клавіатури,Клавіатура K,3000.0,10,12
+Побутова техніка,Пилосос V,12000.0,3,24
+Побутова техніка,Чайник T,1500.5,8,12
+Побутова техніка,Чайник T,1700.0,4,12
+```
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Report written with at least one valid record; also `--help` and `--version` |
 | 1 | No valid records; the report is still printed and written |
-| 2 | Argument error, input file cannot be read, or report file cannot be written |
+| 2 | Argument error, input file cannot be read, report file cannot be written, or export failed (wins over 1) |
+
+## Error handling
+
+| Situation | Level | Exception | Result |
+|---|---|---|---|
+| Input file not found or unreadable | CLI | `IOException` | message on stderr, exit 2 |
+| Invalid input line | line | `ProductValidationException` | skipped-line message in the report and a WARN log record; processing continues |
+| No valid records | run | none | report says so, exit 1 |
+| Report file cannot be written | CLI | `IOException` | message on stderr, exit 2 |
+| Export target cannot be written | storage | `DataStorageException` with the `IOException` cause | report kept, message on stderr, ERROR log record with stack trace, exit 2 |
+| Export path equals input or output | argument | none (`CliParseResult.Error`) | message on stderr, exit 2, no files |
+| Malformed exported CSV or invalid field when read back (`CsvParser`, `Product.fromFields`) | storage | `DataStorageException` | library level; not reachable from the CLI |
+| Unknown argument or missing value | argument | none (`CliParseResult.Error`) | message on stderr, exit 2 |
 
 ## Logging
 
@@ -249,6 +302,7 @@ printed to stderr and the run continues.
 | Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Storage | `Repository<T>`: insertion order, immutable and isolated snapshots, `find` with `Predicate<? super T>`, non-`Product` type, `null` rejected; `DataStorageException` is checked and keeps message and cause |
 | CSV export | `CsvParser` state machine (quotes, `""`, line breaks in fields, LF/CR/CRLF, errors); `CsvExporter` on test-only types (field-name order, superclass fields, escaping, number format, empty list, UTF-8, truncation, I/O cause); `Product.fromFields` validation order; round trip of 6 products incl. comma, quote and line break in one name |
+| CLI export | `--export` parsing, last occurrence, data-loss guard (input, output, normalised paths); `Main.run` round trip on `data/input.csv` and `data/queries-demo.csv`, exact file, stdout line, header-only file with exit 1, directory target with exit 2 and the logged cause, no file without the option, parent directories |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
 | End-to-end | `Main.run` over fixture files in `src/test/resources/fixtures` and `data/input.csv` |
