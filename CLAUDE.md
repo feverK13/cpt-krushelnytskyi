@@ -9,7 +9,7 @@ total stock (sum of `stock`, type long).
 ## Language
 - Code, javadoc, docs, commits, issues, PRs, logs: English.
 - Program report and skipped-line messages: Ukrainian, money in "грн".
-- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`) are written in Ukrainian; do not edit them unless asked.
+- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`, `docs/REPORT-lab4.md`) are written in Ukrainian; do not edit them unless asked.
 
 ## Build
 - Maven only through the Wrapper: `./mvnw -B clean verify` (Git Bash/Unix), `.\mvnw.cmd -B clean verify` (cmd).
@@ -120,6 +120,43 @@ Lab 2 and Lab 3 rules above stay in force.
   part of the Maven build.
 - Version 1.3.0, tag `v1.3.0`, same release and CI-artifact flow as before.
 - Branches are `feat/<slug>`, `chore/<slug>` and `docs/<slug>`; the prep branch is `chore/lab4-prep`.
+
+## Lab 5 rules
+
+Variant 10 "Магазин техніки": `Repository<T>`, checked `DataStorageException`, `@CsvColumn`,
+reflective CSV exporter and parser. Lab 2, Lab 3 and Lab 4 rules above stay in force.
+
+- Default report, console output, log and exit codes stay byte-identical to `docs/baseline/lab5/`;
+  golden tests stay unchanged. Only the `--queries` section changes, and only through issue #82.
+- `Repository<T>`: no raw types; `find(Predicate<? super T>)`; `all()` is an unmodifiable snapshot.
+- `DataStorageException`: checked, constructors `(message)` and `(message, cause)`. Never swallowed:
+  no empty catch, no catch of `Exception` that hides the error; wrap with the cause; log with the
+  stack trace at the boundary.
+- `@CsvColumn(value)`: `RUNTIME`, `FIELD`; on the five fields of base `Product`. Headers are written
+  explicitly: назва, категорія, ціна, гарантія, залишок (do not reuse `RecordField` labels: its STOCK
+  label is «запас»). `kind` is derived and not exported.
+- Exporter: `getDeclaredFields` along the superclass chain, only annotated fields, sorted by Java
+  field name (category, name, price, stock, warrantyMonths), `trySetAccessible`, no assumption that
+  fields are public. Takes `Class<T>` so an empty collection still writes the header. Escapes comma,
+  quote and line break; explicit UTF-8; `Files.writeString` with `CREATE`, `TRUNCATE_EXISTING`,
+  `WRITE`; parent directories created; doubles via `BigDecimal.valueOf(d).toPlainString()`; the line
+  separator is fixed and documented.
+- Parser: no `split(",")`; a state machine with quoted fields; a wrong field count or a bad number
+  gives `DataStorageException` with the cause.
+- The export format (comma, header, quotes) differs from the input format (`;`, no header);
+  `--input` cannot read it.
+- Tests: generic exporter with a test-only non-`Product` class and with `Laptop.class`; round trip on
+  at least 5 records (comma, quote and line break in one); empty set; wrong field count; bad number;
+  multi-line field; file error with `getCause()`; the round-trip key is name plus category.
+- Star task: `Exporter<T>`, `JsonExporter`, cached field list with a timing comparison under
+  `docs/experiments/`.
+- Version 1.4.0, tag `v1.4.0`, release with the plain `lab01-1.4.0.jar` (not a zip), CI on the same
+  four runners.
+- Branches: `chore/lab5-prep`, `fix/warehouse-value-by-category`, `feat/repository-storage-error`,
+  `feat/csv-annotation-exporter`, `feat/csv-export-cli`, `feat/json-exporter-cache`,
+  `chore/release-1.4.0`, `docs/lab5-report`.
+- Verification: before deleting, renaming or declaring code unused, show the `git grep` or test that
+  proves it.
 
 ## Comment policy
 
