@@ -5,6 +5,7 @@ import ua.lpnu.kzp.cli.CliParser;
 import ua.lpnu.kzp.data.CsvExporter;
 import ua.lpnu.kzp.data.CsvReader;
 import ua.lpnu.kzp.data.DataStorageException;
+import ua.lpnu.kzp.data.Exporter;
 import ua.lpnu.kzp.data.InputProcessor;
 import ua.lpnu.kzp.logging.AppLogger;
 import ua.lpnu.kzp.metrics.Metrics;
@@ -181,8 +182,9 @@ public final class Main {
      */
     private static int export(
             Path path, List<Product> products, PrintStream out, PrintStream err, AppLogger logger) {
+        Exporter<Product> exporter = new CsvExporter<>(Product.class);
         try {
-            CsvExporter.write(path, Product.class, products);
+            exporter.export(path, products);
         } catch (DataStorageException e) {
             logger.error("Main.run", "Failed to export to " + path, e);
             err.printf(Locale.ROOT, "Не вдалося експортувати дані у файл %s: %s%n", path, e.getMessage());
