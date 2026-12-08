@@ -12,8 +12,8 @@ JDK 21. No Maven installation is needed: the build uses the Maven Wrapper (`mvnw
 
 | Shell | Build | Run |
 |---|---|---|
-| Windows (cmd, PowerShell) | `.\mvnw.cmd -B clean verify` | `java -jar target/lab01-1.3.0.jar` |
-| Unix, Git Bash | `./mvnw -B clean verify` | `java -jar target/lab01-1.3.0.jar` |
+| Windows (cmd, PowerShell) | `.\mvnw.cmd -B clean verify` | `java -jar target/lab01-1.4.0.jar` |
+| Unix, Git Bash | `./mvnw -B clean verify` | `java -jar target/lab01-1.4.0.jar` |
 
 Console output is always UTF-8; legacy `cmd.exe` needs `chcp 65001` to display it correctly.
 
@@ -132,7 +132,7 @@ compact constructor rejects negative values; `Product.warrantyStock()` returns o
 
 ## Output
 
-Real output of `java -jar target/lab01-1.3.0.jar` for [data/input.csv](data/input.csv)
+Real output of `java -jar target/lab01-1.4.0.jar` for [data/input.csv](data/input.csv)
 (run on Windows; on Unix the path is printed as `data/input.csv`):
 
 ```text
@@ -207,7 +207,7 @@ Without valid records the section prints `Немає коректних запи
 small data set that shows the zero-stock filter, a price tie and a duplicate name:
 
 ```text
-java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
+java -jar target/lab01-1.4.0.jar --input data/queries-demo.csv --queries --find "Чайник T"
 ```
 
 Expected output: `src/test/resources/baseline/lab4-queries-demo-find.txt`.
@@ -234,7 +234,7 @@ exported file. `CsvParser` and `Product.fromFields` read it back. If the export 
 detected.
 
 ```text
-java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --export out/products.csv
+java -jar target/lab01-1.4.0.jar --input data/queries-demo.csv --export out/products.csv
 ```
 
 `out/products.csv`:
@@ -328,7 +328,7 @@ printed to stderr and the run continues.
 
 ## Testing
 
-`./mvnw -B clean verify` runs 560 JUnit 5 tests, many of them parameterized:
+`./mvnw -B clean verify` runs 736 JUnit 5 tests, many of them parameterized:
 
 | Area | Covered |
 |---|---|
@@ -388,11 +388,15 @@ GitHub Actions runs `verify` on `ubuntu-latest`, `ubuntu-24.04-arm`, `windows-la
 cached. SpotBugs runs in `verify` and fails the build on findings. Each runner uploads the
 shaded JAR as `jar-<os>-build-<N>`, where `N` is the workflow run number; `ubuntu-latest`
 also uploads `jacoco-report`. The job fails if the tests created `out/` in the project directory.
+A smoke run starts the built JAR (`--version`, `data/input.csv`, `--queries --warranty-cost` on
+`data/queries-demo.csv`); it also exports `data/queries-demo.csv` with `--export`, checks the
+header line and the 9 lines (header and 8 records, CR stripped), and checks that an export path
+equal to the input path gives exit code 2 and leaves `data/input.csv` unchanged.
 
-The version is set in `pom.xml` (`1.3.0`) and a `v*` tag triggers CI. CI passes the run
+The version is set in `pom.xml` (`1.4.0`) and a `v*` tag triggers CI. CI passes the run
 number as `ci.build.number`; it goes into the JAR manifest (`Build-Number`) and into
-`--version`, which prints `1.3.0 (build 12)` in CI and `1.3.0 (build local)` for local builds.
-The version in `pom.xml`, in the tag `v1.3.0` and in the `--version` output is the same.
+`--version`, which prints `1.4.0 (build 12)` in CI and `1.4.0 (build local)` for local builds.
+The version in `pom.xml`, in the tag `v1.4.0` and in the `--version` output is the same.
 
 ## Lab 3: class hierarchy
 
@@ -444,7 +448,7 @@ classDiagram
 | `OtherProduct` | `price * 0.02 * years` |
 
 The result is in UAH, rounded to 2 decimals, and 0 when the warranty is 0 months. Run
-`java -jar target/lab01-1.3.0.jar --warranty-cost` to append the section to the report; the
+`java -jar target/lab01-1.4.0.jar --warranty-cost` to append the section to the report; the
 output for the sample file is in [docs/baseline/lab3/](docs/baseline/lab3/).
 
 ## Workflow
