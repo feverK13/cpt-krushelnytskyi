@@ -26,13 +26,21 @@ public sealed interface CliParseResult {
      * @param warrantyCost whether the warranty cost section must be appended to the report
      * @param queries whether the stream queries section must be appended to the report
      * @param find    product name to search in the queries section, if given
+     * @param export  CSV file to export the valid products to, if given
      */
     record Run(Path input, Path output, boolean verbose, boolean warrantyCost, boolean queries,
-               Optional<String> find) implements CliParseResult {
+               Optional<String> find, Optional<Path> export) implements CliParseResult {
 
-        /** Rejects a {@code null} search name holder; use {@link Optional#empty()} instead. */
+        /** Rejects {@code null} holders for the search name and the export path; use {@link Optional#empty()}. */
         public Run {
             Objects.requireNonNull(find, "find must not be null");
+            Objects.requireNonNull(export, "export must not be null");
+        }
+
+        /** Creates a configuration without the export. */
+        public Run(Path input, Path output, boolean verbose, boolean warrantyCost, boolean queries,
+                   Optional<String> find) {
+            this(input, output, verbose, warrantyCost, queries, find, Optional.empty());
         }
 
         /** Creates a configuration without the warranty cost and queries sections. */

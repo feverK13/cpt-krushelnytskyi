@@ -2,7 +2,9 @@ package ua.lpnu.kzp;
 
 import ua.lpnu.kzp.cli.CliParseResult;
 import ua.lpnu.kzp.cli.CliParser;
+import ua.lpnu.kzp.data.CsvExporter;
 import ua.lpnu.kzp.data.CsvReader;
+import ua.lpnu.kzp.data.DataStorageException;
 import ua.lpnu.kzp.data.InputProcessor;
 import ua.lpnu.kzp.logging.AppLogger;
 import ua.lpnu.kzp.metrics.Metrics;
@@ -110,14 +112,15 @@ public final class Main {
     /**
      * Reads and validates the input, computes the metrics, prints the report and writes it to
      * the output file. The warranty cost and stream queries sections are appended, in that
-     * order, when their flags are given.
+     * order, when their flags are given. With {@code --export} the valid products are exported
+     * after the report file was written.
      *
      * @param run    parsed configuration
      * @param out    stream for the report
      * @param err    stream for Ukrainian I/O error messages
      * @param logger application logger
      * @return {@code 0} on success, {@code 1} if there are no valid records, {@code 2} if the
-     *         input cannot be read or the report cannot be written
+     *         input cannot be read, the report cannot be written or the export fails (2 wins over 1)
      */
     private static int process(CliParseResult.Run run, PrintStream out, PrintStream err, AppLogger logger) {
         List<String> lines;
@@ -159,7 +162,35 @@ public final class Main {
         }
         logger.info("Main.run", "Report written to " + run.output());
 
+        int exportExitCode = run.export().map(path -> export(path, products, out, err, logger)).orElse(EXIT_OK);
+        if (exportExitCode != EXIT_OK) {
+            return exportExitCode;
+        }
         return metrics.isPresent() ? EXIT_OK : EXIT_NO_VALID_RECORDS;
+    }
+
+    /**
+     * Writes the valid products to the export CSV file and prints the Ukrainian export line.
+     *
+     * @param path     export file
+     * @param products valid products, in input order; may be empty (header-only file)
+     * @param out      stream for the export line
+     * @param err      stream for the Ukrainian error message
+     * @param logger   application logger
+     * @return {@code 0} on success, {@code 2} if the file cannot be written
+     */
+    private static int export(
+            Path path, List<Product> products, PrintStream out, PrintStream err, AppLogger logger) {
+        try {
+            CsvExporter.write(path, Product.class, products);
+        } catch (DataStorageException e) {
+            logger.error("Main.run", "Failed to export to " + path, e);
+            err.printf(Locale.ROOT, "Не вдалося експортувати дані у файл %s: %s%n", path, e.getMessage());
+            return EXIT_IO_ERROR;
+        }
+        logger.info("Main.run", "Exported " + products.size() + " products to " + path);
+        out.printf(Locale.ROOT, "Експортовано записів: %d, файл: %s%n", products.size(), path);
+        return EXIT_OK;
     }
 
     /**
