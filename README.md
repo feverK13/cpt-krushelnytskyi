@@ -328,7 +328,7 @@ printed to stderr and the run continues.
 
 ## Testing
 
-`./mvnw -B clean verify` runs 560 JUnit 5 tests, many of them parameterized:
+`./mvnw -B clean verify` runs 736 JUnit 5 tests, many of them parameterized:
 
 | Area | Covered |
 |---|---|
@@ -388,6 +388,10 @@ GitHub Actions runs `verify` on `ubuntu-latest`, `ubuntu-24.04-arm`, `windows-la
 cached. SpotBugs runs in `verify` and fails the build on findings. Each runner uploads the
 shaded JAR as `jar-<os>-build-<N>`, where `N` is the workflow run number; `ubuntu-latest`
 also uploads `jacoco-report`. The job fails if the tests created `out/` in the project directory.
+A smoke run starts the built JAR (`--version`, `data/input.csv`, `--queries --warranty-cost` on
+`data/queries-demo.csv`); it also exports `data/queries-demo.csv` with `--export`, checks the
+header line and the 9 lines (header and 8 records, CR stripped), and checks that an export path
+equal to the input path gives exit code 2 and leaves `data/input.csv` unchanged.
 
 The version is set in `pom.xml` (`1.4.0`) and a `v*` tag triggers CI. CI passes the run
 number as `ci.build.number`; it goes into the JAR manifest (`Build-Number`) and into
