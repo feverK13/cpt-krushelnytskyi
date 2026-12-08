@@ -55,6 +55,14 @@ jobs:
           java -jar target/lab01-1.4.0.jar --version
           java -jar target/lab01-1.4.0.jar --input data/input.csv --output "$RUNNER_TEMP/report.txt"
           java -jar target/lab01-1.4.0.jar --input data/queries-demo.csv --output "$RUNNER_TEMP/report-queries.txt" --queries --warranty-cost
+          # Export the 8 valid demo records; CR is stripped because Windows writes CRLF line ends.
+          java -jar target/lab01-1.4.0.jar --input data/queries-demo.csv --output "$RUNNER_TEMP/report-export.txt" --export "$RUNNER_TEMP/products.csv"
+          head -n 1 "$RUNNER_TEMP/products.csv" | tr -d '\r' | grep -Fx 'категорія,назва,ціна,залишок,гарантія'
+          test "$(tr -d '\r' < "$RUNNER_TEMP/products.csv" | grep -c .)" -eq 9
+          # An export path equal to the input path is rejected with exit code 2 and the input stays unchanged.
+          code=0; java -jar target/lab01-1.4.0.jar --input data/input.csv --output "$RUNNER_TEMP/report-clash.txt" --export data/input.csv || code=$?
+          test "$code" -eq 2
+          git diff --exit-code -- data/input.csv
 
       - name: Upload JaCoCo report
         if: matrix.os == 'ubuntu-latest'
