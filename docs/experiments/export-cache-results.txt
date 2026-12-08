@@ -1,0 +1,19 @@
+Cached vs uncached field lookup in CsvExporter and JsonExporter (render only)
+Java:       21.0.12 (Java HotSpot(TM) 64-Bit Server VM)
+OS:         Windows 10 10.0
+Arch:       amd64
+CPUs:       12 (availableProcessors)
+Records:    200000, batches [1, 10, 1000, 200000], warm-up rounds 5, measured rounds 10, seed 42
+
+format    batch    calls uncached med uncached min   cached med   cached min    ratio
+-------------------------------------------------------------------------------------
+CSV           1   200000      357.416      320.892      180.675      149.052    1.98x
+CSV          10    20000      144.386      120.317      129.274      105.636    1.12x
+CSV        1000      200      104.325       97.033      101.874       97.429    1.02x
+CSV      200000        1      111.218       96.450      112.691       96.630    0.99x
+JSON          1   200000      410.636      382.729      270.247      240.340    1.52x
+JSON         10    20000      314.446      238.967      252.805      212.051    1.24x
+JSON       1000      200      231.240      219.079      235.428      218.972    0.98x
+JSON     200000        1      236.615      219.812      242.599      223.610    0.98x
+
+Times in milliseconds for rendering all 200000 records. ratio = uncached median / cached median; above 1.00x the cache saved time.

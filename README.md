@@ -251,6 +251,46 @@ java -jar target/lab01-1.3.0.jar --input data/queries-demo.csv --export out/prod
 Побутова техніка,Чайник T,1700.0,4,12
 ```
 
+## JSON export and field cache
+
+`Exporter<T>` has one abstract method, `String render(List<? extends T>)`, which builds the
+whole document without I/O, and a default `export(Path, List<? extends T>)`, which writes the
+rendered text in UTF-8 (parent directories created, an existing file replaced, an `IOException`
+wrapped in `DataStorageException` with the cause). `CsvExporter<T>` and `JsonExporter<T>` implement
+it; `Main` uses an `Exporter<Product>` for `--export`. The static `CsvExporter.write` stays as a
+shortcut for `new CsvExporter<>(type).export(path, records)`.
+
+JSON is a library feature: no CLI option writes it. `JsonExporter` writes the same annotated
+fields in the same order as the CSV columns, with the `@CsvColumn` values as keys: an array with
+one object per line, indented by two spaces, `System.lineSeparator()` after every line; an empty
+list gives `[]`.
+
+```text
+[
+  {"категорія": "Ноутбуки", "назва": "Ноутбук A", "ціна": 30000.0, "залишок": 2, "гарантія": 24},
+  {"категорія": "Миші", "назва": "Миша M", "ціна": 8000.0, "залишок": 5, "гарантія": 12}
+]
+```
+
+- Numbers are JSON numbers in the same plain decimal text as in CSV (`30000.0`, `1.0E7` gives
+  `10000000`); NaN and infinity fail with `DataStorageException`. `Boolean` is `true`/`false`,
+  `null` is `null`, every other value is a string.
+- Strings and keys escape `"` and `\` with a backslash, backspace, form feed, line feed, carriage
+  return and tab as `\b \f \n \r \t`, other characters below U+0020 as `\u00XX` (lower-case hex);
+  Cyrillic and all other characters are written as they are.
+- Inherited fields are exported: the columns come from the class and all its superclasses, so
+  `Product.class` and `Laptop.class` give the same document. Nested objects are not expanded; one
+  record is one flat object.
+
+Both exporters find their columns through `AnnotatedFields`. With `FieldLookup.CACHED` (the
+default) the column list of a class is resolved once and kept in a `ConcurrentHashMap`; a failed
+lookup is not cached and entries are never evicted (one entry per exported class for the lifetime
+of the program). `FieldLookup.UNCACHED` repeats the reflection on every `render` call. Both modes
+give identical text. `docs/experiments/ExportCacheExperiment.java` compares their speed; run it
+after `./mvnw -B clean verify` with
+`java -cp target/classes docs/experiments/ExportCacheExperiment.java > docs/experiments/export-cache-results.txt`
+(see `docs/experiments/README.md`). The results file depends on the machine.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -302,6 +342,7 @@ printed to stderr and the run continues.
 | Immutability | no query changes its input (size, order, elements); list and map results reject modification |
 | Storage | `Repository<T>`: insertion order, immutable and isolated snapshots, `find` with `Predicate<? super T>`, non-`Product` type, `null` rejected; `DataStorageException` is checked and keeps message and cause |
 | CSV export | `CsvParser` state machine (quotes, `""`, line breaks in fields, LF/CR/CRLF, errors); `CsvExporter` on test-only types (field-name order, superclass fields, escaping, number format, empty list, UTF-8, truncation, I/O cause); `Product.fromFields` validation order; round trip of 6 products incl. comma, quote and line break in one name |
+| JSON export and cache | `AnnotatedFields` cache (same instance, uncached new instances, failures not cached, base and subclass entries, 8 concurrent threads); `Exporter` default `export` equals `render`; `JsonExporter` exact documents (empty, one, two products, escaping incl. control characters and keys, numbers, `Boolean`, `null`), errors, file handling, `Product.class` vs `Laptop.class`; cached and uncached identical on 2,000 products for CSV and JSON; CSV and JSON through one `List<Exporter<Product>>`; every JSON text passes a strict test-only syntax checker |
 | CLI export | `--export` parsing, last occurrence, data-loss guard (input, output, normalised paths); `Main.run` round trip on `data/input.csv` and `data/queries-demo.csv`, exact file, stdout line, header-only file with exit 1, directory target with exit 2 and the logged cause, no file without the option, parent directories |
 | Report | exact text, locale independence, UTF-8 file, parent directories, unwritable path |
 | Logging | line format, stack traces, verbose mirror, handler I/O failures |
@@ -322,6 +363,7 @@ src/main/java/ua/lpnu/kzp
   data/     CsvReader, InputProcessor   reading lines and storing the valid products
             Repository, DataStorageException   generic in-memory storage, checked storage error
             CsvColumn, CsvParser, CsvExporter   column annotation, quoted-CSV parser, reflective CSV export
+            Exporter, JsonExporter, FieldLookup   export interface, reflective JSON export, field cache mode
   model/    Product (sealed), Laptop, Peripheral, OtherProduct, ProductKind, ProductDescriber,
             WarrantyStock, ProductValidationException, RecordField, ValidationError
             the entity hierarchy with Product.of and Product.fromCsv, its invariants and the
@@ -335,7 +377,7 @@ src/test/resources/fixtures   CSV files for end-to-end tests
 src/test/resources/baseline   expected reports compared by the Golden*Test classes
 data/              input.csv (default input), queries-demo.csv (stream queries demo)
 docs/baseline/     output snapshots of each lab, checked for behaviour preservation
-docs/experiments/  standalone sequential vs parallel stream experiment and its results
+docs/experiments/  standalone experiments (sequential vs parallel streams, export field cache) and their results
 ai/                agent role definitions
 ```
 

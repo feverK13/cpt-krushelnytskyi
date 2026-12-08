@@ -6,7 +6,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a field that {@link CsvExporter} writes as a CSV column; {@link #value()} is the header text.
+ * Marks a field that {@link CsvExporter} writes as a CSV column and {@link JsonExporter} as an object key;
+ * {@link #value()} is the header text and the key.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
