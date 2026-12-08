@@ -1,7 +1,7 @@
 package ua.lpnu.kzp.data;
 
 /**
- * Test-only record types for {@link CsvExporterTest}; none of them is a product.
+ * Test-only record types for the exporter tests; none of them is a product.
  */
 final class CsvTestTypes {
 
@@ -77,6 +77,32 @@ final class CsvTestTypes {
 
         OddHeader(String price) {
             this.price = price;
+        }
+    }
+
+    /** A header with a quote and a backslash, to check key escaping. */
+    static final class QuotedHeader {
+        @CsvColumn("say \"hi\" \\ end")
+        private final String text;
+
+        QuotedHeader(String text) {
+            this.text = text;
+        }
+    }
+
+    /** A {@code Boolean}, a nullable string and a value that is neither number nor string. */
+    static final class Flags {
+        @CsvColumn("active")
+        private final Boolean active;
+        @CsvColumn("letter")
+        private final char letter;
+        @CsvColumn("note")
+        private final String note;
+
+        Flags(Boolean active, char letter, String note) {
+            this.active = active;
+            this.letter = letter;
+            this.note = note;
         }
     }
 }
