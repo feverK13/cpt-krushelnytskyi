@@ -1,14 +1,11 @@
 package ua.lpnu.kzp.data;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -43,12 +40,12 @@ public final class CsvExporter {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(records, "records");
-        List<Field> columns = columns(type);
+        List<AnnotatedFields.Column> columns = AnnotatedFields.of(type, FieldLookup.CACHED);
 
         StringBuilder text = new StringBuilder();
         List<String> headers = new ArrayList<>();
-        for (Field column : columns) {
-            headers.add(column.getAnnotation(CsvColumn.class).value());
+        for (AnnotatedFields.Column column : columns) {
+            headers.add(column.header());
         }
         appendLine(text, headers);
         for (int index = 0; index < records.size(); index++) {
@@ -57,55 +54,22 @@ public final class CsvExporter {
                 throw new DataStorageException("Record " + index + " is null");
             }
             List<String> values = new ArrayList<>();
-            for (Field column : columns) {
-                values.add(format(column, read(column, record)));
+            for (AnnotatedFields.Column column : columns) {
+                values.add(cell(column, column.read(record)));
             }
             appendLine(text, values);
         }
         writeFile(path, text.toString());
     }
 
-    private static List<Field> columns(Class<?> type) throws DataStorageException {
-        List<Field> columns = new ArrayList<>();
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            for (Field field : current.getDeclaredFields()) {
-                if (field.isAnnotationPresent(CsvColumn.class)) {
-                    columns.add(field);
-                }
-            }
+    private static String cell(AnnotatedFields.Column column, Object value) throws DataStorageException {
+        if (value == null) {
+            return "";
         }
-        if (columns.isEmpty()) {
-            throw new DataStorageException("No @CsvColumn fields in " + type.getName());
+        if (value instanceof Number number) {
+            return column.plainNumber(number);
         }
-        columns.sort(Comparator.comparing(Field::getName));
-        for (Field column : columns) {
-            if (!column.trySetAccessible()) {
-                throw new DataStorageException("Cannot access field " + column.getName() + " of " + type.getName());
-            }
-        }
-        return columns;
-    }
-
-    private static Object read(Field column, Object record) throws DataStorageException {
-        try {
-            return column.get(record);
-        } catch (IllegalAccessException e) {
-            throw new DataStorageException("Cannot read field " + column.getName(), e);
-        }
-    }
-
-    private static String format(Field column, Object value) throws DataStorageException {
-        try {
-            if (value instanceof Double d) {
-                return BigDecimal.valueOf(d).toPlainString();
-            }
-            if (value instanceof Float f) {
-                return new BigDecimal(Float.toString(f)).toPlainString();
-            }
-        } catch (NumberFormatException e) {
-            throw new DataStorageException("Field " + column.getName() + " is not a finite number: " + value, e);
-        }
-        return value == null ? "" : String.valueOf(value);
+        return String.valueOf(value);
     }
 
     private static void appendLine(StringBuilder text, List<String> values) {
