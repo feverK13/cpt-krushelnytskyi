@@ -466,6 +466,7 @@ are described in [ai/](ai/); lab reports are in [docs/](docs/).
 | 2   | Classes, record, encapsulation | Done, tag `v1.1.0`, [docs/REPORT-lab2.md](docs/REPORT-lab2.md) |
 | 3   | Inheritance, interfaces, polymorphism | Done, tag `v1.2.0`, [docs/REPORT-lab3.md](docs/REPORT-lab3.md) |
 | 4   | Stream API: queries over the Product collection | Done, tag `v1.3.0`, [docs/REPORT-lab4.md](docs/REPORT-lab4.md) |
+| 5   | Generic `Repository<T>`, checked exceptions, CSV export | Done, tag `v1.4.0`, [REPORT.md](REPORT.md) |
 
 The Lab 1 output snapshot used to check behaviour preservation is in
 [docs/baseline/lab1/](docs/baseline/lab1/).
