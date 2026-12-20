@@ -6,8 +6,7 @@ The package will read the CSV `name,category,price,warranty,stock`, unchanged fr
 turn the rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produce
 the same report as Lab 6.
 
-Status: the product model and the loader are in place. Analysis, report and CLI arrive in the next
-PRs.
+Status: the product model, the loader and the analysis are in place. Report and CLI come next.
 
 Requires Python 3.11 or newer. There are no runtime dependencies. Run all commands from `lab07/`.
 
@@ -61,6 +60,31 @@ order. Lab 6 reported them strictly in field order.
 
 A row is rejected when `price * stock` is not finite. Known limit: a huge `warranty` is accepted, as
 in Lab 6, and `support_cost()` of such an object can raise `OverflowError`.
+
+## Analysis
+
+`kzp_lab07.analysis` works only through the `StockItem` protocol and `ranking_key`: it checks no
+types, knows no subtype names, opens no files and prints nothing.
+
+| Function | Result |
+|---|---|
+| `select_in_stock(items, min_stock=0)` | items with `stock > min_stock`, in input order |
+| `categories_of(items)` | set of categories |
+| `stock_value_by_category(items)` | total `price * stock` per category, keys sorted |
+| `most_valuable(items)` | first item by `ranking_key`, or `None` |
+| `support_cost_by_category(items)` | total `support_cost() * stock` per category, keys sorted |
+| `total_support_cost(items)` | total `support_cost() * stock` |
+| `summarize(items)` | frozen `StockSummary` of the items with `stock > 0` |
+
+Only `summarize` selects by itself; the other functions use the items they are given.
+
+"Largest stock value" has two readings, and the summary holds both: the single most valuable line
+(ties by name, then category) and the category with the largest total (ties: the alphabetically
+first). On `data/input.csv` they differ. An empty selection gives a count of 0, no categories,
+`None` names and 0.0 values.
+
+Support cost is not part of `StockSummary`, so the default report stays as in Lab 6. Equal summaries
+compare equal, but `hash(summary)` is not supported because the totals are a read-only mapping.
 
 ## Memory experiment
 
