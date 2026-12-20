@@ -6,8 +6,8 @@ The package is meant to read a CSV file with the columns `name,category,price,wa
 select the products with `stock > 0`, compute the stock value by category and the set of
 categories, and write a report with the number of selected products and the largest stock value.
 
-Status: the CSV loader (`kzp_lab06.loader.load_records`) and its `DataError` exception exist.
-Analysis, report and command line interface come next.
+Status: the CSV loader (`kzp_lab06.loader.load_records`), its `DataError` exception and the
+analysis (`kzp_lab06.analysis`) exist. Report and command line interface come next.
 
 Python 3.11 or newer is required. There are no runtime dependencies. Run all commands in `lab06/`.
 
@@ -64,6 +64,46 @@ number in the file (the header is line 1); a record with a quoted line break rep
 | Malformed CSV | `Рядок N: помилка розбору CSV` | `DataError` from `csv.Error` |
 | The file cannot be read | `Не вдалося прочитати файл: <path>` | `DataError` from `OSError` |
 | The file is not UTF-8 | `Файл не є коректним UTF-8: <path>` | `DataError` from `UnicodeDecodeError` |
+
+## Analysis
+
+`kzp_lab06.analysis` works on the records returned by `load_records` and does not change them.
+
+- Selection: `select_records` keeps the records with `stock > 0`.
+- Stock value by category: `stock_value_by_category` adds up `price * stock` per category.
+- Summary: `summarize` takes all loaded records, selects those in stock and returns their number,
+  their categories, the totals by category and the largest stock value.
+
+"The largest stock value" is given in two readings, which can differ:
+
+- the single record with the greatest `price * stock`; ties go to the smaller name, then to the
+  smaller category;
+- the category with the greatest total; ties go to the first category in sorted order.
+
+Sorted order is that of Python `sorted`, by code point: `Є`, `І`, `Ї` come before `А`.
+
+An empty selection is not an error: the count is 0, the categories and totals are empty, both
+largest entries are `None` with the value `0.0`.
+
+The filters of `select_records`:
+
+```python
+select_records(records, min_stock=0, *predicates, **equals)
+```
+
+A record is kept if `stock > min_stock`, every predicate is true and every `field=value` matches.
+A keyword that is not a column name raises `ValueError`. Predicates come after `min_stock`, so it
+is passed by position when predicates are given:
+
+```python
+from pathlib import Path
+
+from kzp_lab06.analysis import select_records
+from kzp_lab06.loader import load_records
+
+records = load_records(Path("data/input.csv"))
+select_records(records, 0, lambda record: record["price"] > 1000, category="Побутова техніка")
+```
 
 ## Setup
 
