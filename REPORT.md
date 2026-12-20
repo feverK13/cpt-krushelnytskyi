@@ -213,7 +213,7 @@ with ReportWriter(path) as writer:
 
 Класи еквівалентності для даних: коректні значення; межові (нуль для ціни, гарантії й залишку); хибні за типом (текст, `None`, `bool`, `float` замість `int`); хибні за значенням (від’ємні, `NaN`, `inf`); відсутні значення; порожній файл і файл без записів; усі товари з нульовим залишком. Тести запускаються на Ubuntu, Windows і macOS у CI.
 
-Перевірка якості: `ruff check` – `All checks passed!`; `ruff format --check` – `22 files already formatted`. Налаштування Ruff: правила `E`, `F`, `W`, `B`, `UP`, `I`, довжина рядка 100.
+Перевірка якості: `ruff check` – `All checks passed!`; `ruff format --check` – `files already formatted` без зауважень. Налаштування Ruff: правила `E`, `F`, `W`, `B`, `UP`, `I`, довжина рядка 100.
 
 ## 8. Порівняння звітів
 
@@ -298,7 +298,7 @@ with ReportWriter(path) as writer:
 
 **Середовище.** Python 3.12.10, віртуальне середовище `.venv` у каталозі `lab07/`, встановлення `pip install -e ".[dev]"` (залежності для розробки: `pytest>=8.0`, `ruff>=0.8`, `build>=1.2`). Під час виконання пакет використовує лише стандартну бібліотеку. Мінімальна версія Python – 3.11.
 
-**Локальні перевірки** (перед кожним `push`): `python -m pytest`, `ruff check .`, `ruff format --check .`, `python -m build`. Результат на версії 1.6.0: `292 passed`, `All checks passed!`, `22 files already formatted`, wheel `kzp_lab07-1.6.0-py3-none-any.whl`.
+**Локальні перевірки** (перед кожним `push`): `python -m pytest`, `ruff check .`, `ruff format --check .`, `python -m build`. Результат на версії 1.6.0: `292 passed`, `All checks passed!`, усі файли відформатовано, wheel `kzp_lab07-1.6.0-py3-none-any.whl`.
 
 **Wheel.** Збирається командою `python -m build`, встановлюється в чисте середовище з `--no-deps`; команда `kzp-lab07` запускається з нього. Скрипт `scripts/wheel_smoke.sh` перевіряє сім сценаріїв (`ok`, `support`, `empty-selection`, `invalid`, `missing`, `same-file`, `version`) за кодами завершення та вмістом звітів.
 
