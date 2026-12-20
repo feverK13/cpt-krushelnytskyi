@@ -192,7 +192,7 @@ Check the wheel in a clean virtual environment. In Git Bash on Windows:
 ```bash
 py -3.12 -m venv .venv-wheel
 source .venv-wheel/Scripts/activate
-pip install --no-deps dist/kzp_lab07-1.6.0.dev0-py3-none-any.whl
+pip install --no-deps dist/kzp_lab07-1.6.0-py3-none-any.whl
 python -c "import kzp_lab07"
 ```
 
