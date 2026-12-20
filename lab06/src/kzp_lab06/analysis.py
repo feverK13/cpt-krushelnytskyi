@@ -3,10 +3,24 @@
 import math
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 
 Record = dict[str, object]
 
 _FIELDS = ("name", "category", "price", "warranty", "stock")
+
+
+@dataclass(frozen=True)
+class Summary:
+    """Result of the analysis of the records in stock."""
+
+    count: int
+    categories: tuple[str, ...]
+    value_by_category: dict[str, float]
+    top_record: Record | None
+    top_record_value: float
+    top_category: str | None
+    top_category_value: float
 
 
 def select_records(
@@ -44,3 +58,24 @@ def stock_value_by_category(records: Iterable[Record]) -> dict[str, float]:
     for record in records:
         values[record["category"]].append(stock_value(record))
     return {category: math.fsum(values[category]) for category in sorted(values)}
+
+
+def summarize(records: Sequence[Record]) -> Summary:
+    """Select the records in stock and summarize them."""
+    selected = select_records(records)
+    totals = stock_value_by_category(selected)
+    top_record = min(
+        selected,
+        key=lambda record: (-stock_value(record), record["name"], record["category"]),
+        default=None,
+    )
+    top_category = min(totals, key=lambda category: (-totals[category], category), default=None)
+    return Summary(
+        count=len(selected),
+        categories=tuple(sorted(categories_of(selected))),
+        value_by_category=totals,
+        top_record=top_record,
+        top_record_value=0.0 if top_record is None else stock_value(top_record),
+        top_category=top_category,
+        top_category_value=0.0 if top_category is None else totals[top_category],
+    )

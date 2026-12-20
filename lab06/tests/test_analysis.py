@@ -2,15 +2,18 @@
 
 import math
 from copy import deepcopy
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import pytest
 
 from kzp_lab06.analysis import (
+    Summary,
     categories_of,
     select_records,
     stock_value,
     stock_value_by_category,
+    summarize,
 )
 from kzp_lab06.loader import load_records
 
@@ -172,3 +175,72 @@ def test_grouping_walks_a_one_shot_iterable_once():
     records = (make(name, "c", 1.0, 1) for name in "ab")
 
     assert stock_value_by_category(records) == {"c": 2.0}
+
+
+def test_sample_summary(sample):
+    """The sample gives different answers to the two readings of the largest value."""
+    summary = summarize(sample)
+
+    assert summary.count == 8
+    assert summary.categories == (
+        "Аксесуари",
+        "Клавіатури",
+        "Миші",
+        "Монітори",
+        "Ноутбуки",
+        "Побутова техніка",
+    )
+    assert summary.value_by_category == stock_value_by_category(select_records(sample))
+    assert summary.top_record["name"] == "Миша M, бездротова"
+    assert summary.top_record_value == 40000.0
+    assert summary.top_category == "Побутова техніка"
+    assert summary.top_category_value == 54804.0
+
+
+@pytest.mark.parametrize("records", [[], [make("A", "c", 1.0, 0), make("B", "d", 2.0, 0)]])
+def test_empty_selection_summary(records):
+    """Nothing in stock gives an empty summary without an error."""
+    assert summarize(records) == Summary(0, (), {}, None, 0.0, None, 0.0)
+
+
+def test_single_record_summary():
+    """One record is both the top record and the top category."""
+    record = make("A", "c", 2.5, 4)
+
+    assert summarize([record]) == Summary(1, ("c",), {"c": 10.0}, record, 10.0, "c", 10.0)
+
+
+def test_tied_records_are_ordered_by_name():
+    """Equal values are resolved by the smaller name."""
+    records = [make("b", "x", 10.0, 1), make("a", "y", 5.0, 2)]
+
+    assert summarize(records).top_record["name"] == "a"
+
+
+def test_tied_records_with_equal_names_are_ordered_by_category():
+    """Equal values and names are resolved by the smaller category."""
+    records = [make("a", "y", 10.0, 1), make("a", "x", 5.0, 2)]
+
+    assert summarize(records).top_record["category"] == "x"
+
+
+def test_tied_categories_are_ordered_by_name():
+    """Equal totals are resolved alphabetically."""
+    records = [make("n", "b", 10.0, 1), make("m", "a", 10.0, 1)]
+
+    assert summarize(records).top_category == "a"
+
+
+def test_summary_is_frozen(sample):
+    """Fields of the summary cannot be assigned."""
+    with pytest.raises(FrozenInstanceError):
+        summarize(sample).count = 0
+
+
+def test_summarize_does_not_change_the_input(sample):
+    """The loaded records stay the same."""
+    before = deepcopy(sample)
+
+    summarize(sample)
+
+    assert sample == before
