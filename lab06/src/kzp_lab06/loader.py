@@ -3,7 +3,7 @@
 import csv
 import math
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from kzp_lab06.errors import DataError
@@ -13,12 +13,18 @@ EXPECTED_COLUMNS = ("name", "category", "price", "warranty", "stock")
 
 def load_records(path: Path) -> list[dict[str, object]]:
     """Return the validated rows; a multi-line record is reported by its last physical line."""
+    return list(iter_records(path))
+
+
+def iter_records(path: Path) -> Iterator[dict[str, object]]:
+    """Yield the validated rows one by one; the file stays open until the generator ends."""
     try:
         with path.open("r", encoding="utf-8", newline="") as file:
             reader = csv.DictReader(file, strict=True)
             try:
                 _check_header(reader.fieldnames)
-                return [_parse_row(row, reader.line_num) for row in reader]
+                for row in reader:
+                    yield _parse_row(row, reader.line_num)
             except csv.Error as error:
                 # DictReader.line_num is not updated when the underlying reader raises.
                 line = reader.reader.line_num
