@@ -136,6 +136,69 @@ def test_unexpected_exception_gives_code_1(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr() == ("", "Неочікувана помилка: RuntimeError: boom\n")
 
 
+@pytest.mark.parametrize("position", [0, 2], ids=["before", "after"])
+def test_stream_option_gives_the_golden_report(tmp_path, capsys, position):
+    """Streaming writes the same bytes, wherever the flag stands."""
+    output = tmp_path / "report.txt"
+    argv = [str(SAMPLE), str(output)]
+    argv.insert(position, "--stream")
+
+    assert main(argv) == 0
+    assert capsys.readouterr() == (f"Звіт записано: {output}\n", "")
+    assert output.read_bytes() == SAMPLE_REPORT.encode("utf-8")
+
+
+def test_stream_option_does_not_load_all_records(tmp_path, monkeypatch):
+    """The basic path is not used with --stream."""
+
+    def boom(path):
+        raise AssertionError("load_records was called")
+
+    monkeypatch.setattr(cli, "load_records", boom)
+
+    assert main(["--stream", str(SAMPLE), str(tmp_path / "report.txt")]) == 0
+
+
+def test_stream_option_reports_bad_input_alike(tmp_path, capsys):
+    """A bad row after a good one gives code 2 and no report."""
+    path = write_csv(tmp_path, HEADER + "N,C,1,1,1\nN,C,x,1,1\n")
+    output = tmp_path / "report.txt"
+
+    assert main(["--stream", str(path), str(output)]) == 2
+    assert capsys.readouterr() == ("", "Помилка: Рядок 3: поле price має бути числом\n")
+    assert not output.exists()
+
+
+def test_stream_option_rejects_the_same_file(tmp_path, capsys):
+    """The input is not overwritten in streaming mode either."""
+    path = write_csv(tmp_path, HEADER)
+
+    assert main(["--stream", str(path), str(path)]) == 2
+    assert capsys.readouterr() == ("", SAME_FILE)
+
+
+@pytest.mark.parametrize("rows", ["", "N,C,1,1,0\nM,D,2,1,0\n"], ids=["header-only", "no-stock"])
+def test_stream_option_gives_the_same_empty_report(tmp_path, rows):
+    """Both modes write the same bytes when nothing is selected."""
+    path = write_csv(tmp_path, HEADER + rows)
+    basic = tmp_path / "basic.txt"
+    stream = tmp_path / "stream.txt"
+
+    assert main([str(path), str(basic)]) == 0
+    assert main(["--stream", str(path), str(stream)]) == 0
+    assert stream.read_bytes() == basic.read_bytes() == EMPTY_REPORT.encode("utf-8")
+
+
+def test_help_mentions_the_stream_option(capsys):
+    """-h describes --stream."""
+    with pytest.raises(SystemExit) as caught:
+        main(["-h"])
+
+    assert caught.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "--stream обробляти файл потоково, без завантаження всіх записів у пам'ять" in text
+
+
 def test_module_run_writes_utf8_to_a_non_utf8_console(tmp_path):
     """python -m kzp_lab06 prints Cyrillic even if the console encoding is cp1251."""
     output = tmp_path / "звіт з пробілом.txt"

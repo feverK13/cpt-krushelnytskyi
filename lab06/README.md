@@ -6,8 +6,8 @@ The package reads a CSV file with the columns `name,category,price,warranty,stoc
 selects the products with `stock > 0`, computes the stock value by category and the set of
 categories, and writes a report with the number of selected products and the largest stock value.
 
-Status: the loader, the analysis, the report, the command line interface and the CI checks with
-their report evidence exist. Streaming and the release come next.
+Status: the loader, the analysis, the report, the command line interface, the streaming mode with
+its experiment script and the CI checks with their report evidence exist. The release comes next.
 
 Python 3.11 or newer is required. There are no runtime dependencies. Run all commands in `lab06/`.
 
@@ -135,13 +135,14 @@ When nothing is in stock, the counts are `0`, the category block has the single 
 After the setup below, run:
 
 ```text
-kzp-lab06 [-h] [--version] input output
+kzp-lab06 [--stream] [-h] [--version] input output
 ```
 
 `python -m kzp_lab06 input output` does the same.
 
 - `input`: the CSV file to read. It is never modified.
 - `output`: the report file. It must not be the input file.
+- `--stream`: process the file row by row, see "Streaming mode".
 - `--version`: print `kzp-lab06` and the installed version.
 
 | Exit code | Situation |
@@ -167,6 +168,41 @@ $ kzp-lab06 data/input.csv data/input.csv
 $ kzp-lab06 missing.csv reports/report.txt
 Помилка: Не вдалося прочитати файл: missing.csv
 ```
+
+## Streaming mode
+
+```bash
+kzp-lab06 --stream data/input.csv reports/report.txt
+```
+
+Without the flag all rows are loaded into a list and then summarized. With `--stream`,
+`iter_records` yields the validated rows one by one and `summarize_stream` reads them in one pass,
+keeping a count, one running total per category and the single best record. Memory grows with the
+number of categories, not with the number of rows.
+
+The report is the same byte for byte, and so are the checks, the data error messages and the exit
+codes. The category totals are kept as exact fractions and rounded once at the end, which gives the
+same numbers as `math.fsum` in the basic mode. The one difference: if a category total exceeds the
+float range, both modes exit with 1, but the text after `OverflowError:` differs.
+
+The mode helps with files that are large compared with the available memory. It is meant to save
+memory, not time.
+
+## Experiment
+
+`docs/experiments/measure_memory.py` writes a temporary CSV, runs both modes on it, checks that the
+results are equal and prints a Markdown table with the peak memory (`tracemalloc`) and the best time
+of several runs. It needs the development environment from "Setup":
+
+```bash
+source .venv/Scripts/activate   # Windows Git Bash; Linux and macOS: source .venv/bin/activate
+python docs/experiments/measure_memory.py
+python docs/experiments/measure_memory.py --rows 500000 --repeats 5 --output reports/memory.md
+```
+
+The defaults are `--rows 200000` and `--repeats 3`. `--output` also writes the table to a file. The
+last line is the ratio of the peaks, `basic / stream`. The numbers depend on the machine and the
+Python version, so none are given here.
 
 ## Setup
 

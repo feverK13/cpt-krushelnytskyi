@@ -4,6 +4,7 @@ import math
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 Record = dict[str, object]
 
@@ -73,6 +74,35 @@ def summarize(records: Sequence[Record]) -> Summary:
     return Summary(
         count=len(selected),
         categories=tuple(sorted(categories_of(selected))),
+        value_by_category=totals,
+        top_record=top_record,
+        top_record_value=0.0 if top_record is None else stock_value(top_record),
+        top_category=top_category,
+        top_category_value=0.0 if top_category is None else totals[top_category],
+    )
+
+
+def summarize_stream(records: Iterable[Record]) -> Summary:
+    """Summarize the records in stock in one pass, without keeping them."""
+    count = 0
+    exact: defaultdict[str, Fraction] = defaultdict(Fraction)
+    top_key = None
+    top_record = None
+    for record in records:
+        if record["stock"] <= 0:
+            continue
+        count += 1
+        value = stock_value(record)
+        # An exact total rounds to the same float as math.fsum over all the values.
+        exact[record["category"]] += Fraction(value)
+        key = (-value, record["name"], record["category"])
+        if top_key is None or key < top_key:
+            top_key, top_record = key, record
+    totals = {category: float(exact[category]) for category in sorted(exact)}
+    top_category = min(totals, key=lambda category: (-totals[category], category), default=None)
+    return Summary(
+        count=count,
+        categories=tuple(totals),
         value_by_category=totals,
         top_record=top_record,
         top_record_value=0.0 if top_record is None else stock_value(top_record),
