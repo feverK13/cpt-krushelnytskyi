@@ -6,3 +6,13 @@ out/
 *.class
 .DS_Store
 Thumbs.db
+lab06/.venv*/
+lab06/dist/
+lab06/build/
+lab06/src/*.egg-info/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+lab06/reports/*
+!lab06/reports/.gitkeep

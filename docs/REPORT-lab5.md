@@ -1,6 +1,6 @@
 # Звіт до лабораторної роботи № 5
 
-Дисципліна «Кросплатформні засоби програмування». Тема: «Параметризоване сховище, винятки й CSV-експорт у Java-проєкті». Варіант 10 – «Магазин техніки». Звіти попередніх лабораторних робіт: [docs/REPORT-lab4.md](docs/REPORT-lab4.md), [docs/REPORT-lab3.md](docs/REPORT-lab3.md), [docs/REPORT-lab2.md](docs/REPORT-lab2.md), [docs/REPORT-lab1.md](docs/REPORT-lab1.md).
+Дисципліна «Кросплатформні засоби програмування». Тема: «Параметризоване сховище, винятки й CSV-експорт у Java-проєкті». Варіант 10 – «Магазин техніки». Звіти попередніх лабораторних робіт: [docs/REPORT-lab4.md](REPORT-lab4.md), [docs/REPORT-lab3.md](REPORT-lab3.md), [docs/REPORT-lab2.md](REPORT-lab2.md), [docs/REPORT-lab1.md](REPORT-lab1.md).
 
 Виконав: студент групи КІ-303 Крушельницький І. В. Прийняв: к.т.н. Олексів М. В.
 
@@ -693,6 +693,6 @@ Raw type – це загальний клас без аргументу типу
 - Тег і Release `v1.4.0`: <https://github.com/feverK13/cpt-krushelnytskyi/releases/tag/v1.4.0> (файл `lab01-1.4.0.jar`)
 - Зелений CI для тега (запуск № 75, Ubuntu, Ubuntu ARM, Windows, macOS): <https://github.com/feverK13/cpt-krushelnytskyi/actions/runs/48091926571>
 - JAR-артефакт CI: `jar-macos-latest-build-75` на сторінці цього запуску
-- Створений CSV: [docs/examples/products-queries-demo.csv](docs/examples/products-queries-demo.csv) (результат `--export` для `data/queries-demo.csv`)
-- Експеримент кешу: [docs/experiments/export-cache-results.txt](docs/experiments/export-cache-results.txt)
+- Створений CSV: [docs/examples/products-queries-demo.csv](examples/products-queries-demo.csv) (результат `--export` для `data/queries-demo.csv`)
+- Експеримент кешу: [docs/experiments/export-cache-results.txt](experiments/export-cache-results.txt)
 - Pull Request зі змінами лабораторної роботи: #89–#95; Issues: #81–#88

@@ -9,7 +9,7 @@ total stock (sum of `stock`, type long).
 ## Language
 - Code, javadoc, docs, commits, issues, PRs, logs: English.
 - Program report and skipped-line messages: Ukrainian, money in "грн".
-- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`, `docs/REPORT-lab4.md`) are written in Ukrainian; do not edit them unless asked.
+- Lab reports (`docs/REPORT-lab1.md`, `docs/REPORT-lab2.md`, `docs/REPORT-lab3.md`, `docs/REPORT-lab4.md`, `docs/REPORT-lab5.md`) are written in Ukrainian; do not edit them unless asked.
 
 ## Build
 - Maven only through the Wrapper: `./mvnw -B clean verify` (Git Bash/Unix), `.\mvnw.cmd -B clean verify` (cmd).
@@ -157,6 +157,34 @@ reflective CSV exporter and parser. Lab 2, Lab 3 and Lab 4 rules above stay in f
 - Branches: `chore/lab5-prep`, `fix/warehouse-value-by-category`, `feat/repository-storage-error`,
   `feat/csv-annotation-exporter`, `feat/csv-export-cli`, `feat/json-exporter-cache`,
   `chore/release-1.4.0`, `docs/lab5-report`.
+- Verification: before deleting, renaming or declaring code unused, show the `git grep` or test that
+  proves it.
+
+## Lab 6 rules
+
+Variant 10 "Магазин техніки": a Python data report over the CSV `name,category,price,warranty,stock`:
+selection `stock > 0`, stock value by category, set of categories, report with the count and the
+largest stock value.
+
+- The Python package lives in `lab06/`. Lab 1-5 Java rules stay in force; Lab 6 PRs do not touch the
+  Java tree.
+- Python >= 3.11, standard library only at runtime.
+- Read with `csv.DictReader`, `encoding="utf-8"` and `newline=""`; never `split(",")`.
+- No bare `except`; chain with `raise ... from error`; `except Exception` only at the CLI boundary.
+  `DataError` messages are Ukrainian and name the row and the field.
+- Modules: loader reads, analysis computes (no files), reporting formats and writes, errors holds the
+  exceptions, cli wires and parses arguments. No code runs on import.
+- Report: sorted, `:.2f`, written with `\n`.
+- Exit codes: 0 success, 2 expected error or argument error, 1 unexpected error. The input file is
+  never modified.
+- Every public function has a one-line English docstring; comments are rare.
+- `python -m pytest`, `ruff check .` and `ruff format --check .` are identical locally and in CI.
+  `.venv*`, `build/`, `dist/` and caches are never committed.
+- Version 1.5.0, tag `v1.5.0`, release with the wheel.
+- Branches: `chore/lab6-prep`, `feat/lab6-loader-errors`, `feat/lab6-analysis`,
+  `feat/lab6-reporting-cli`, `ci/lab6-wheel-smoke`, `feat/lab6-streaming`, `chore/release-1.5.0`,
+  `docs/lab6-report`.
+- Star task numbers are produced by the user's command, never written by the agent.
 - Verification: before deleting, renaming or declaring code unused, show the `git grep` or test that
   proves it.
 
