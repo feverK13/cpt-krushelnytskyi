@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kzp-lab07"
+version = "1.6.0.dev0"
+description = "Object-oriented CSV data report for the course (variant 10)"
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.8", "build>=1.2"]
+
+[project.scripts]
+kzp-lab07 = "kzp_lab07.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+exclude = ["build", "dist", ".venv", ".venv-*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]

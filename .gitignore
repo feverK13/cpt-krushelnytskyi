@@ -16,3 +16,9 @@ __pycache__/
 *.pyc
 lab06/reports/*
 !lab06/reports/.gitkeep
+lab07/.venv*/
+lab07/dist/
+lab07/build/
+lab07/src/*.egg-info/
+lab07/reports/*
+!lab07/reports/.gitkeep
