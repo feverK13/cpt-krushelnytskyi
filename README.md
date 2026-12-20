@@ -468,6 +468,7 @@ are described in [ai/](ai/); lab reports are in [docs/](docs/).
 | 4   | Stream API: queries over the Product collection | Done, tag `v1.3.0`, [docs/REPORT-lab4.md](docs/REPORT-lab4.md) |
 | 5   | Generic `Repository<T>`, checked exceptions, CSV export | Done, tag `v1.4.0`, [docs/REPORT-lab5.md](docs/REPORT-lab5.md) |
 | 6   | Python data processing: CSV, collections, CLI, wheel | Done, tag `v1.5.0`, [docs/REPORT-lab6.md](docs/REPORT-lab6.md), [lab06/](lab06/) |
+| 7   | Python object-oriented data processing: classes, dataclass, Protocol, CLI, wheel | Done, tag `v1.6.0`, [REPORT.md](REPORT.md), [lab07/](lab07/) |
 
 The Lab 1 output snapshot used to check behaviour preservation is in
 [docs/baseline/lab1/](docs/baseline/lab1/).
