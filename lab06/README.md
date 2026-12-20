@@ -246,7 +246,7 @@ The wheel and the source archive are written to `dist/`.
 deactivate
 py -3.12 -m venv .venv-wheel        # macOS and Ubuntu: python -m venv .venv-wheel
 source .venv-wheel/Scripts/activate   # macOS and Ubuntu: source .venv-wheel/bin/activate
-python -m pip install --no-deps dist/kzp_lab06-1.5.0.dev0-py3-none-any.whl
+python -m pip install --no-deps dist/kzp_lab06-1.5.0-py3-none-any.whl
 python -c "import kzp_lab06"
 deactivate
 ```
