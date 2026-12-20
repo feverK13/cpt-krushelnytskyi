@@ -1,6 +1,7 @@
-"""Product model with validated properties."""
+"""Product model, its subtypes and the view of an item that analysis works with."""
 
 import math
+from typing import Protocol
 
 
 def _text(field: str, value: object) -> str:
@@ -32,6 +33,37 @@ def _whole(field: str, value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"поле {field} має бути цілим числом")
     return _not_negative(field, value)
+
+
+class StockItem(Protocol):
+    """Read-only view of an item in stock."""
+
+    @property
+    def name(self) -> str:
+        """Product name."""
+
+    @property
+    def category(self) -> str:
+        """Product category."""
+
+    @property
+    def price(self) -> float:
+        """Price of one unit."""
+
+    @property
+    def warranty(self) -> int:
+        """Warranty in whole months."""
+
+    @property
+    def stock(self) -> int:
+        """Number of units in stock."""
+
+    @property
+    def stock_value(self) -> float:
+        """Price multiplied by stock."""
+
+    def support_cost(self) -> float:
+        """Support cost of one unit over the whole warranty."""
 
 
 class Product:
@@ -104,6 +136,9 @@ class Product:
         """Support cost of one unit over the whole warranty."""
         raise NotImplementedError
 
+    def _support_cost_at(self, rate_per_year: float) -> float:
+        return self.price * rate_per_year * (self.warranty / 12)
+
     def _state(self) -> tuple[str, str, float, int, int]:
         return (self.name, self.category, self.price, self.warranty, self.stock)
 
@@ -121,3 +156,28 @@ class Product:
         if not isinstance(other, Product):
             return NotImplemented
         return type(self) is type(other) and self._state() == other._state()
+
+
+class Laptop(Product):
+    """A laptop."""
+
+    SUPPORT_RATE_PER_YEAR = 0.02
+
+    def support_cost(self) -> float:
+        """Support cost of one laptop over the whole warranty."""
+        return self._support_cost_at(self.SUPPORT_RATE_PER_YEAR)
+
+
+class Peripheral(Product):
+    """Any product that is not a laptop."""
+
+    SUPPORT_RATE_PER_YEAR = 0.005
+
+    def support_cost(self) -> float:
+        """Support cost of one peripheral over the whole warranty."""
+        return self._support_cost_at(self.SUPPORT_RATE_PER_YEAR)
+
+
+def ranking_key(item: StockItem) -> tuple[float, str, str]:
+    """Order items by stock value, largest first, then by name and category."""
+    return (-item.stock_value, item.name, item.category)
