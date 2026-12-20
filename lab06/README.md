@@ -6,8 +6,8 @@ The package reads a CSV file with the columns `name,category,price,warranty,stoc
 selects the products with `stock > 0`, computes the stock value by category and the set of
 categories, and writes a report with the number of selected products and the largest stock value.
 
-Status: the loader, the analysis, the report and the command line interface exist. Streaming and
-the release come next.
+Status: the loader, the analysis, the report, the command line interface and the CI checks with
+their report evidence exist. Streaming and the release come next.
 
 Python 3.11 or newer is required. There are no runtime dependencies. Run all commands in `lab06/`.
 
@@ -214,3 +214,38 @@ python -m pip install --no-deps dist/kzp_lab06-1.5.0.dev0-py3-none-any.whl
 python -c "import kzp_lab06"
 deactivate
 ```
+
+## CI and the wheel check
+
+The workflow `.github/workflows/python.yml` runs on pushes to `main`, on `v*` tags and on pull
+requests: Ubuntu, Windows and macOS with Python 3.12, and Ubuntu with Python 3.11. Each job
+installs the package with the dev tools, runs pytest and both ruff checks, builds the wheel, runs
+the wheel smoke test and uploads the report evidence and the wheel.
+
+`scripts/wheel_smoke.sh` installs the wheel from `dist/` (exactly one must be there) without
+dependencies into a new `.venv-wheel` and calls the installed `kzp-lab06`. It deletes and recreates
+`.venv-wheel` and `reports/ci`. To run it locally, activate the development environment so that
+`python` exists, then build first:
+
+```bash
+source .venv/Scripts/activate   # Windows Git Bash; Linux and macOS: source .venv/bin/activate
+python -m build
+bash scripts/wheel_smoke.sh
+```
+
+| Scenario | Input and arguments | Expected exit code |
+|---|---|---|
+| `ok` | `data/input.csv` | 0 |
+| `empty-selection` | `data/all-out-of-stock.csv`: nothing is in stock | 0 |
+| `invalid` | `data/invalid.csv`: a bad price on line 3; no report may be written | 2 |
+| `missing` | `data/does-not-exist.csv` | 2 |
+| `same-file` | `data/input.csv` as input and output | 2 |
+| `version` | `--version` | 0 |
+
+The script also compares the report of `ok` with `tests/data/golden-report.txt` byte for byte,
+checks the message about line 3 and checks that the input files did not change. It prints
+`SMOKE OK` and exits with 0, or names the failed checks and exits with 1.
+
+The artifact `kzp-lab06-report-<os>-py<version>-build-<run>` holds `reports/ci/`: `report.txt`,
+`report-empty.txt`, `exit-codes.txt` and the `.out` and `.err` file of each scenario. It is uploaded
+also when a step fails.
