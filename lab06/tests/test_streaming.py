@@ -1,12 +1,93 @@
 """Tests of the row generator and the single-pass summary."""
 
 import inspect
+import random
 
 import pytest
-from test_loader import HEADER, HUGE, SAMPLE, TOO_LARGE, write
+from test_loader import HEADER, HUGE, SAMPLE, TOO_LARGE, record, write
 
+from kzp_lab06.analysis import summarize, summarize_stream
 from kzp_lab06.errors import DataError
 from kzp_lab06.loader import iter_records, load_records
+from kzp_lab06.reporting import render_report
+
+
+def assert_same_summary(records):
+    """The single pass and the basic path give the same summary and report."""
+    expected = summarize(records)
+    actual = summarize_stream(iter(records))
+
+    assert actual == expected
+    assert render_report(actual) == render_report(expected)
+    return actual
+
+
+def test_summarize_stream_of_the_sample():
+    """The sample gives the same tops as the basic path."""
+    summary = assert_same_summary(load_records(SAMPLE))
+
+    assert summary.count == 8
+    assert summary.top_record["name"] == "Миша M, бездротова"
+    assert summary.top_category == "Побутова техніка"
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [],
+        [record("N", "C", 1.0, 1, 0), record("M", "D", 2.0, 1, 0)],
+        [record("N", "C", 1.5, 1, 3)],
+        [record("B", "C", 5.0, 1, 2), record("A", "C", 10.0, 1, 1)],
+        [record("N", "D", 10.0, 1, 1), record("N", "C", 10.0, 1, 1)],
+        [record("N", "C", 0.0, 1, 1), record("M", "B", 0.0, 1, 1)],
+    ],
+    ids=["empty", "all-out-of-stock", "one", "name-tie", "category-tie", "zero-values"],
+)
+def test_summarize_stream_equals_summarize(records):
+    """Edge cases and ties are resolved as in the basic path."""
+    assert_same_summary(records)
+
+
+def test_summarize_stream_adds_fractional_prices_like_fsum():
+    """The totals are the same floats, not merely close ones."""
+    records = [record(f"N{number}", "C", 0.1, 1, 1) for number in range(10)]
+
+    assert assert_same_summary(records).value_by_category == {"C": 1.0}
+
+
+def test_summarize_stream_equals_summarize_on_random_records():
+    """A fixed seed gives a repeatable mix of categories and stocks."""
+    generator = random.Random(12345)
+    records = [
+        record(
+            f"N{generator.randrange(50)}",
+            f"C{generator.randrange(5)}",
+            generator.randrange(100_000) / 100,
+            12,
+            generator.randrange(21),
+        )
+        for _ in range(300)
+    ]
+
+    assert_same_summary(records)
+
+
+def test_summarize_stream_reads_a_generator_once():
+    """The input is consumed in a single pass."""
+    records = (item for item in load_records(SAMPLE))
+
+    assert summarize_stream(records) == summarize(load_records(SAMPLE))
+    assert next(records, None) is None
+
+
+def test_an_overflowing_category_total_fails_in_both_paths():
+    """Each value is finite, their sum is not."""
+    records = [record("N", "C", 1e308, 1, 1), record("M", "C", 1e308, 1, 1)]
+
+    with pytest.raises(OverflowError):
+        summarize(records)
+    with pytest.raises(OverflowError):
+        summarize_stream(records)
 
 
 def test_iter_records_gives_the_same_rows_as_load_records():
