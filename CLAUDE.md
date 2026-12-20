@@ -205,8 +205,9 @@ Variant 10 "Магазин техніки": the Lab 6 report rebuilt with classe
 - `Product`: validated `@property` setters (a setter writes the inner field, never the property),
   `__str__`, `__repr__`, `__eq__` (same concrete type and full state, `NotImplemented` for foreign
   objects), no `__hash__`.
-- Ordering goes through a `key` function in analysis. Analysis works through a `Protocol` and has no
-  `isinstance` and no subtype names. The summary is a `@dataclass(frozen=True)`.
+- Ordering goes through the key function `ranking_key` in `models.py` (typed with the Protocol) that
+  analysis uses. Analysis works through a `Protocol` and has no `isinstance` and no subtype names.
+  The summary is a `@dataclass(frozen=True)`.
 - The loader turns a constructor `ValueError` into `DataError` with the row and the field, with
   `raise ... from`.
 - The report is written through a context manager that closes and cleans up on an exception.
