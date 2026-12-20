@@ -6,7 +6,8 @@ The package will read the CSV `name,category,price,warranty,stock`, unchanged fr
 turn the rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produce
 the same report as Lab 6.
 
-Status: the product model is in place. Loader, analysis, report and CLI arrive in the next PRs.
+Status: the product model and the loader are in place. Analysis, report and CLI arrive in the next
+PRs.
 
 Requires Python 3.11 or newer. There are no runtime dependencies. Run all commands from `lab07/`.
 
@@ -14,8 +15,7 @@ Requires Python 3.11 or newer. There are no runtime dependencies. Run all comman
 
 `kzp_lab07.models` has three classes. `Product` holds the data and the shared behaviour, `Laptop`
 and `Peripheral` add only their support rate. The subtype comes from the category: `Ноутбуки` gives
-`Laptop`, any other category gives `Peripheral`. The loader that applies this rule arrives in the
-next PRs.
+`Laptop`, any other category gives `Peripheral`. The comparison is case-sensitive.
 
 | Field | Rule |
 |---|---|
@@ -40,6 +40,37 @@ are mutable, so they are not hashable.
 `StockItem` is a `typing.Protocol` with the read-only members that analysis needs, so a class does
 not have to inherit from `Product`. `ranking_key` orders items by stock value, largest first, then
 by name and category.
+
+## Input and loader
+
+`load_products(path)` in `kzp_lab07.loader` reads a UTF-8 CSV and returns a list of `Laptop` and
+`Peripheral` objects. The first line is a header with exactly the columns
+`name,category,price,warranty,stock`; they are matched by name, so their order is free. A missing,
+extra or repeated column is an error. Spaces around values are stripped, blank lines are skipped and
+the file is never modified. `make_product` builds one object and applies the category rule.
+
+Every problem raises `DataError` (a `ValueError`) with a Ukrainian message, and the first bad row
+stops the load. A row error starts with the line number; for a record that spans several lines it is
+the last one. The cause is chained where there is one.
+
+- A value rejected by the model: `Рядок 3: поле price має бути числом`
+- Broken CSV syntax: `Рядок 2: помилка розбору CSV`
+
+A row with several problems reports missing values first, then the first invalid value in field
+order. Lab 6 reported them strictly in field order.
+
+A row is rejected when `price * stock` is not finite. Known limit: a huge `warranty` is accepted, as
+in Lab 6, and `support_cost()` of such an object can raise `OverflowError`.
+
+## Memory experiment
+
+`docs/experiments/measure_memory.py` compares the retained memory and the build time of
+dictionaries, `Product` objects and a script-local class with `__slots__`. It is not part of the
+tests or CI.
+
+```bash
+python docs/experiments/measure_memory.py --rows 200000 --repeats 3
+```
 
 ## Setup
 
