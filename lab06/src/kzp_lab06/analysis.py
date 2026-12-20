@@ -1,6 +1,8 @@
 """Selection, grouping and summary of the store records."""
 
-from collections.abc import Callable, Sequence
+import math
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
 
 Record = dict[str, object]
 
@@ -24,3 +26,21 @@ def select_records(
         and all(predicate(record) for predicate in predicates)
         and all(record[name] == value for name, value in equals.items())
     ]
+
+
+def categories_of(records: Iterable[Record]) -> set[str]:
+    """Return the categories of the records."""
+    return {record["category"] for record in records}
+
+
+def stock_value(record: Record) -> float:
+    """Return price multiplied by stock."""
+    return record["price"] * record["stock"]
+
+
+def stock_value_by_category(records: Iterable[Record]) -> dict[str, float]:
+    """Return the total stock value per category, categories sorted."""
+    values: defaultdict[str, list[float]] = defaultdict(list)
+    for record in records:
+        values[record["category"]].append(stock_value(record))
+    return {category: math.fsum(values[category]) for category in sorted(values)}
