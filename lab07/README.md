@@ -2,13 +2,71 @@
 
 Object-oriented version of the Lab 6 data report for the electronics store (variant 10).
 
-The package will read the CSV `name,category,price,warranty,stock`, unchanged from Lab 6,
-turn the rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produce
-the same report as Lab 6.
+The package reads the CSV `name,category,price,warranty,stock`, unchanged from Lab 6, turns the
+rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produces the same
+report as Lab 6.
 
-Status: the product model, the loader and the analysis are in place. Report and CLI come next.
+Status: the report and the CLI are in place. CI checks and the release come next.
 
 Requires Python 3.11 or newer. There are no runtime dependencies. Run all commands from `lab07/`.
+
+## Usage
+
+Install the package first (see Setup), then:
+
+```bash
+kzp-lab07 data/input.csv reports/report.txt
+kzp-lab07 data/input.csv reports/report.txt --support
+python -m kzp_lab07 data/input.csv reports/report.txt
+```
+
+`-h` shows the help and `--version` the version. Help texts and program messages are Ukrainian.
+
+The default report for `data/input.csv`:
+
+```text
+Звіт про залишки товарів
+Кількість товарів у наявності: 8
+Категорій: 6
+Вартість запасу за категоріями:
+  Аксесуари: 0.00
+  Клавіатури: 30000.00
+  Миші: 40000.00
+  Монітори: 8000.00
+  Ноутбуки: 30000.00
+  Побутова техніка: 54804.00
+Найбільша вартість запасу, окремий товар: Миша M, бездротова (Миші), 40000.00
+Найбільша вартість запасу, категорія: Побутова техніка, 54804.00
+```
+
+With `--support` a blank line and this section follow the default report:
+
+```text
+Загальна вартість складу: 162804.00
+Вартість підтримки за категоріями:
+  Аксесуари: 0.00
+  Клавіатури: 150.00
+  Миші: 200.00
+  Монітори: 120.00
+  Ноутбуки: 1200.00
+  Побутова техніка: 454.02
+Загальна вартість підтримки: 2124.02
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | the report is written |
+| 2 | argument error, bad or unreadable input, unwritable output, input and output are the same file |
+| 1 | unexpected error |
+
+The report is written only after a successful analysis, through a temporary file
+(`<output>.tmp` next to the target) that replaces the target at the end. A failed run leaves an
+existing report untouched, and the input file is never modified: an input that is the output or its
+temporary file is rejected. `ReportWriter` in `kzp_lab07.reporting` is the context manager that does
+this.
+
+Known limit: with `--support` a product with a huge `warranty` can make `support_cost()` raise
+`OverflowError`, which is reported as an unexpected error with exit code 1.
 
 ## Model
 
