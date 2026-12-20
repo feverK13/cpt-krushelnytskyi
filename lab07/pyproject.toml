@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kzp-lab07"
-version = "1.6.0.dev0"
+version = "1.6.0"
 description = "Object-oriented CSV data report for the course (variant 10)"
 requires-python = ">=3.11"
 readme = "README.md"
