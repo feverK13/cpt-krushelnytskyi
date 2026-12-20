@@ -1,6 +1,6 @@
 # Звіт до лабораторної роботи № 6
 
-Дисципліна «Кросплатформні засоби програмування». Тема: «Обробка даних засобами Python: CSV, колекції, винятки й пакетування». Варіант 10 – «Магазин техніки». Звіти попередніх лабораторних робіт: [docs/REPORT-lab5.md](docs/REPORT-lab5.md), [docs/REPORT-lab4.md](docs/REPORT-lab4.md), [docs/REPORT-lab3.md](docs/REPORT-lab3.md), [docs/REPORT-lab2.md](docs/REPORT-lab2.md), [docs/REPORT-lab1.md](docs/REPORT-lab1.md).
+Дисципліна «Кросплатформні засоби програмування». Тема: «Обробка даних засобами Python: CSV, колекції, винятки й пакетування». Варіант 10 – «Магазин техніки». Звіти попередніх лабораторних робіт: [docs/REPORT-lab5.md](REPORT-lab5.md), [docs/REPORT-lab4.md](REPORT-lab4.md), [docs/REPORT-lab3.md](REPORT-lab3.md), [docs/REPORT-lab2.md](REPORT-lab2.md), [docs/REPORT-lab1.md](REPORT-lab1.md).
 
 Виконав: студент групи КІ-303 Крушельницький І. В. Прийняв: к.т.н. Олексів М. В.
 
@@ -683,6 +683,6 @@ five fields of a row are valid, compute `price * stock`; if that raises
 - Зелений CI для тега (запуск № 15, Ubuntu 3.12 і 3.11, Windows, macOS): <https://github.com/feverK13/cpt-krushelnytskyi/actions/runs/50646896442>
 - Wheel-артефакти CI: `kzp-lab06-wheel-<ОС>-py<версія>-build-15` на сторінці цього запуску
 - Докази сценаріїв CLI з трьох систем: `kzp-lab06-report-<ОС>-py<версія>-build-15` на сторінці цього запуску
-- Приклад вихідного звіту: [lab06/tests/data/golden-report.txt](lab06/tests/data/golden-report.txt) (результат для `lab06/data/input.csv`)
-- Експеримент: [lab06/docs/experiments/measure_memory.py](lab06/docs/experiments/measure_memory.py)
+- Приклад вихідного звіту: [lab06/tests/data/golden-report.txt](../lab06/tests/data/golden-report.txt) (результат для `lab06/data/input.csv`)
+- Експеримент: [lab06/docs/experiments/measure_memory.py](../lab06/docs/experiments/measure_memory.py)
 - Pull Request зі змінами лабораторної роботи: #105–#111; Issues: #97–#104

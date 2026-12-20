@@ -188,6 +188,40 @@ largest stock value.
 - Verification: before deleting, renaming or declaring code unused, show the `git grep` or test that
   proves it.
 
+## Lab 7 rules
+
+Variant 10 "Магазин техніки": the Lab 6 report rebuilt with classes `Product`, `Laptop` and
+`Peripheral`, a shared `support_cost()`, and a summary of the stock value.
+
+- The package lives in `lab07/`. `lab06/` and the tag `v1.5.0` are the legacy reference and are never
+  edited. Lab 1-6 rules stay in force.
+- The CSV fields and the default report stay byte-identical to the Lab 6 report
+  (`lab07/tests/data/legacy-report.txt`).
+- The subtype comes from the category, without changing the CSV: `Ноутбуки` gives `Laptop`, any other
+  category gives `Peripheral`.
+- `support_cost()` is per unit by warranty years: `Laptop` 2 % of the price per year, `Peripheral`
+  0.5 % per year. It appears only with `--support`.
+- No new validation rule may reject a CSV that Lab 6 accepted.
+- `Product`: validated `@property` setters (a setter writes the inner field, never the property),
+  `__str__`, `__repr__`, `__eq__` (same concrete type and full state, `NotImplemented` for foreign
+  objects), no `__hash__`.
+- Ordering goes through a `key` function in analysis. Analysis works through a `Protocol` and has no
+  `isinstance` and no subtype names. The summary is a `@dataclass(frozen=True)`.
+- The loader turns a constructor `ValueError` into `DataError` with the row and the field, with
+  `raise ... from`.
+- The report is written through a context manager that closes and cleans up on an exception.
+- No `--stream`.
+- Modules: `models`, `loader`, `analysis`, `reporting`, `errors`, `cli`. No code runs on import.
+- Exit codes 0 / 2 / 1 as in Lab 6. The input file is never modified.
+- `.venv*`, `build/`, `dist/` and caches are never committed.
+- Version 1.6.0, tag `v1.6.0`, release with the wheel.
+- Branches: `chore/lab7-prep`, `feat/lab7-models`, `feat/lab7-loader-memory`,
+  `feat/lab7-analysis-summary`, `feat/lab7-reporting-cli`, `ci/lab7-wheel-compare`,
+  `chore/release-1.6.0`, `docs/lab7-report`.
+- Measured numbers (memory) come from the user's command and are never written by the agent.
+- Verification: before deleting, renaming or declaring code unused, show the `git grep` or test that
+  proves it.
+
 ## Comment policy
 
 - Javadoc on public API as the lab requires; keep it concise: one sentence of purpose,
