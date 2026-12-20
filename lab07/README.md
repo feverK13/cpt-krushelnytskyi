@@ -6,7 +6,8 @@ The package reads the CSV `name,category,price,warranty,stock`, unchanged from L
 rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produces the same
 report as Lab 6.
 
-Status: the report and the CLI are in place. CI checks and the release come next.
+Status: the report, the CLI and the CI checks with the Lab 6 comparison are in place. The release and
+the lab report come next.
 
 Requires Python 3.11 or newer. There are no runtime dependencies. Run all commands from `lab07/`.
 
@@ -196,6 +197,61 @@ python -c "import kzp_lab07"
 ```
 
 On macOS and Ubuntu use `python3 -m venv .venv-wheel` and `source .venv-wheel/bin/activate`.
+
+## CI and checks
+
+`.github/workflows/python-lab07.yml` runs on Ubuntu, Windows and macOS with Python 3.12, and on
+Ubuntu with Python 3.11. The steps of each job:
+
+| Step | What it proves |
+|------|----------------|
+| Install the package with dev tools | the package installs from the sources |
+| Test | the pytest suite passes |
+| Lint, Check formatting | `ruff check` and `ruff format --check` are clean |
+| Build the wheel and sdist | the distributions build |
+| Wheel smoke test | the wheel works in a clean environment |
+| Compare with the Lab 6 reports | the wheel behaves as the Lab 6 package does |
+
+Smoke scenarios (`scripts/wheel_smoke.sh`):
+
+| Scenario | Exit code |
+|----------|-----------|
+| `ok` | 0 |
+| `support` | 0 |
+| `empty-selection` | 0 |
+| `invalid` | 2 |
+| `missing` | 2 |
+| `same-file` | 2 |
+| `version` | 0 |
+
+The smoke test also checks that the default report equals the golden file, that the `--support`
+report starts with it and has both support totals, that an invalid input creates no report and that
+the input files do not change.
+
+The comparison (`scripts/compare_with_lab06.sh`) installs `../lab06` and the lab07 wheel into two
+clean environments and runs both commands with the same arguments: `ok`, `empty-selection`,
+`invalid`, `missing`, `same-file` and `generated` (a CSV of 5000 rows). The exit codes and stderr
+must be equal, successful runs must give byte-identical reports, and failing runs no report.
+`reports/compare/summary.txt` has one line per scenario:
+
+```text
+<name>: old <code>, new <code>, report <identical|absent|DIFFERENT>, stderr <identical|DIFFERENT>
+```
+
+Artifacts of each job (`<job>` is `<os>-py<version>-build-<run>`):
+
+- `kzp-lab07-wheel-<job>`: the wheel;
+- `kzp-lab07-report-<job>`: `reports/ci/`, the smoke evidence;
+- `kzp-lab07-compare-<job>`: `reports/compare/`, the comparison evidence.
+
+To run both scripts locally in Git Bash, from `lab07/` with the virtual environment active
+(`py -3.12` on Windows):
+
+```bash
+python -m build
+bash scripts/wheel_smoke.sh
+bash scripts/compare_with_lab06.sh
+```
 
 ## Test data
 

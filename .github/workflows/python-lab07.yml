@@ -49,6 +49,28 @@ jobs:
       - name: Build the wheel and sdist
         run: python -m build
 
+      - name: Wheel smoke test
+        run: bash scripts/wheel_smoke.sh
+
+      - name: Compare with the Lab 6 reports
+        run: bash scripts/compare_with_lab06.sh
+
+      - name: Upload report evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kzp-lab07-report-${{ matrix.os }}-py${{ matrix.python-version }}-build-${{ github.run_number }}
+          path: lab07/reports/ci/
+          if-no-files-found: warn
+
+      - name: Upload comparison evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kzp-lab07-compare-${{ matrix.os }}-py${{ matrix.python-version }}-build-${{ github.run_number }}
+          path: lab07/reports/compare/
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v4
         with:
           name: kzp-lab07-wheel-${{ matrix.os }}-py${{ matrix.python-version }}-build-${{ github.run_number }}
