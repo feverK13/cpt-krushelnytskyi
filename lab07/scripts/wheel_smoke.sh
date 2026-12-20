@@ -81,7 +81,7 @@ after=$(hash_files "${fixtures[@]}") || fail "cannot hash the input files"
 
 cmp "$golden" "$out/report.txt" || check_failed "report.txt differs from $golden"
 # The arithmetic expansion drops the padding that BSD wc puts before the number.
-cmp -n "$(($(wc -c <"$golden")))" "$golden" "$out/report-support.txt" ||
+head -c "$(($(wc -c <"$golden")))" "$out/report-support.txt" | cmp -s - "$golden" ||
     check_failed "report-support.txt does not start with $golden"
 for line in "Загальна вартість складу: 162804.00" "Загальна вартість підтримки: 2124.02"; do
     grep -qF "$line" "$out/report-support.txt" || check_failed "report-support.txt has no line: $line"
