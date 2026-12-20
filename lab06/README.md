@@ -2,12 +2,12 @@
 
 Python data report for variant 10, "Electronics store".
 
-The package is meant to read a CSV file with the columns `name,category,price,warranty,stock`,
-select the products with `stock > 0`, compute the stock value by category and the set of
-categories, and write a report with the number of selected products and the largest stock value.
+The package reads a CSV file with the columns `name,category,price,warranty,stock`,
+selects the products with `stock > 0`, computes the stock value by category and the set of
+categories, and writes a report with the number of selected products and the largest stock value.
 
-Status: the CSV loader (`kzp_lab06.loader.load_records`), its `DataError` exception and the
-analysis (`kzp_lab06.analysis`) exist. Report and command line interface come next.
+Status: the loader, the analysis, the report and the command line interface exist. Streaming and
+the release come next.
 
 Python 3.11 or newer is required. There are no runtime dependencies. Run all commands in `lab06/`.
 
@@ -61,6 +61,7 @@ number in the file (the header is line 1); a record with a quoted line break rep
 | `warranty` or `stock` is not whole | `Рядок N: поле stock має бути цілим числом` | `DataError` from `ValueError` |
 | `price` is `nan` or `inf` | `Рядок N: поле price має бути скінченним числом` | `DataError` |
 | Negative number | `Рядок N: поле stock не може бути від'ємним` | `DataError` |
+| `price * stock` is not a finite number or cannot be computed, also when the row is not selected | `Рядок N: вартість запасу (price * stock) виходить за межі допустимих значень` | `DataError`, from `OverflowError` when raised |
 | Malformed CSV | `Рядок N: помилка розбору CSV` | `DataError` from `csv.Error` |
 | The file cannot be read | `Не вдалося прочитати файл: <path>` | `DataError` from `OSError` |
 | The file is not UTF-8 | `Файл не є коректним UTF-8: <path>` | `DataError` from `UnicodeDecodeError` |
@@ -103,6 +104,68 @@ from kzp_lab06.loader import load_records
 
 records = load_records(Path("data/input.csv"))
 select_records(records, 0, lambda record: record["price"] > 1000, category="Побутова техніка")
+```
+
+## Report
+
+`write_report` writes UTF-8 text with LF line ends and a final line break, creates missing parent
+directories and overwrites an existing file. Numbers have two decimals. Categories are in sorted
+order. For `data/input.csv`:
+
+```text
+Звіт про залишки товарів
+Кількість товарів у наявності: 8
+Категорій: 6
+Вартість запасу за категоріями:
+  Аксесуари: 0.00
+  Клавіатури: 30000.00
+  Миші: 40000.00
+  Монітори: 8000.00
+  Ноутбуки: 30000.00
+  Побутова техніка: 54804.00
+Найбільша вартість запасу, окремий товар: Миша M, бездротова (Миші), 40000.00
+Найбільша вартість запасу, категорія: Побутова техніка, 54804.00
+```
+
+When nothing is in stock, the counts are `0`, the category block has the single line
+`  немає даних`, and both "Найбільша вартість запасу" lines end with `немає даних`.
+
+## Command line
+
+After the setup below, run:
+
+```text
+kzp-lab06 [-h] [--version] input output
+```
+
+`python -m kzp_lab06 input output` does the same.
+
+- `input`: the CSV file to read. It is never modified.
+- `output`: the report file. It must not be the input file.
+- `--version`: print `kzp-lab06` and the installed version.
+
+| Exit code | Situation |
+|---|---|
+| 0 | The report was written; also `--help` and `--version` |
+| 2 | Invalid or unreadable input, unwritable output, input and output are the same file, wrong arguments |
+| 1 | Unexpected error: `Неочікувана помилка: <type>: <message>` |
+
+Messages about errors go to stderr. No report is written when the input is invalid.
+
+Success (Windows prints the path with `\`):
+
+```console
+$ kzp-lab06 data/input.csv reports/report.txt
+Звіт записано: reports/report.txt
+```
+
+Errors:
+
+```console
+$ kzp-lab06 data/input.csv data/input.csv
+Помилка: вхідний і вихідний файли збігаються
+$ kzp-lab06 missing.csv reports/report.txt
+Помилка: Не вдалося прочитати файл: missing.csv
 ```
 
 ## Setup
