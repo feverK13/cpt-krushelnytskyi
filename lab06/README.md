@@ -16,10 +16,12 @@ Python 3.11 or newer is required. There are no runtime dependencies. Run all com
 Windows (Git Bash):
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv
 source .venv/Scripts/activate
 python -m pip install -e ".[dev]"
 ```
+
+Inside the activated environment, `python` is the interpreter that the `py` launcher selected.
 
 macOS and Ubuntu:
 
@@ -49,7 +51,7 @@ The wheel and the source archive are written to `dist/`.
 
 ```bash
 deactivate
-python -m venv .venv-wheel
+py -3.12 -m venv .venv-wheel        # macOS and Ubuntu: python -m venv .venv-wheel
 source .venv-wheel/Scripts/activate   # macOS and Ubuntu: source .venv-wheel/bin/activate
 python -m pip install --no-deps dist/kzp_lab06-1.5.0.dev0-py3-none-any.whl
 python -c "import kzp_lab06"
