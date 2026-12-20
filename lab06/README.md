@@ -7,7 +7,8 @@ selects the products with `stock > 0`, computes the stock value by category and 
 categories, and writes a report with the number of selected products and the largest stock value.
 
 Status: the loader, the analysis, the report, the command line interface, the streaming mode with
-its experiment script and the CI checks with their report evidence exist. The release comes next.
+its experiment script and the CI checks with their report evidence exist. The release is 1.5.0; the
+changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 Python 3.11 or newer is required. There are no runtime dependencies. Run all commands in `lab06/`.
 
@@ -246,7 +247,7 @@ The wheel and the source archive are written to `dist/`.
 deactivate
 py -3.12 -m venv .venv-wheel        # macOS and Ubuntu: python -m venv .venv-wheel
 source .venv-wheel/Scripts/activate   # macOS and Ubuntu: source .venv-wheel/bin/activate
-python -m pip install --no-deps dist/kzp_lab06-1.5.0.dev0-py3-none-any.whl
+python -m pip install --no-deps dist/kzp_lab06-1.5.0-py3-none-any.whl
 python -c "import kzp_lab06"
 deactivate
 ```
@@ -285,3 +286,19 @@ checks the message about line 3 and checks that the input files did not change. 
 The artifact `kzp-lab06-report-<os>-py<version>-build-<run>` holds `reports/ci/`: `report.txt`,
 `report-empty.txt`, `exit-codes.txt` and the `.out` and `.err` file of each scenario. It is uploaded
 also when a step fails.
+
+## Release
+
+Version 1.5.0, tag `v1.5.0`. The wheel `kzp_lab06-1.5.0-py3-none-any.whl` is attached to the GitHub
+Release; the changes are in [CHANGELOG.md](CHANGELOG.md). Download the wheel into the current
+directory and install it into a new virtual environment without dependencies:
+
+```bash
+py -3.12 -m venv .venv-release        # macOS and Ubuntu: python3 -m venv .venv-release
+source .venv-release/Scripts/activate   # macOS and Ubuntu: source .venv-release/bin/activate
+python -m pip install --no-deps kzp_lab06-1.5.0-py3-none-any.whl
+kzp-lab06 --version
+deactivate
+```
+
+The version command prints `kzp-lab06 1.5.0`.
