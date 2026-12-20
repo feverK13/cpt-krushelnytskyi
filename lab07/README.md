@@ -6,8 +6,8 @@ The package reads the CSV `name,category,price,warranty,stock`, unchanged from L
 rows into `Laptop` and `Peripheral` objects with a shared `support_cost()`, and produces the same
 report as Lab 6.
 
-Status: the report, the CLI and the CI checks with the Lab 6 comparison are in place. The release and
-the lab report come next.
+Status: all features are in place and the release is 1.6.0. The lab report comes next. Changes are
+listed in [CHANGELOG.md](CHANGELOG.md).
 
 Requires Python 3.11 or newer. There are no runtime dependencies. Run all commands from `lab07/`.
 
@@ -252,6 +252,21 @@ python -m build
 bash scripts/wheel_smoke.sh
 bash scripts/compare_with_lab06.sh
 ```
+
+## Release
+
+Version 1.6.0, tag `v1.6.0`. The wheel `kzp_lab07-1.6.0-py3-none-any.whl` is attached to the GitHub
+Release. Install the downloaded file in a clean virtual environment. In Git Bash on Windows:
+
+```bash
+py -3.12 -m venv .venv-release
+source .venv-release/Scripts/activate
+pip install --no-deps kzp_lab07-1.6.0-py3-none-any.whl
+kzp-lab07 --version
+```
+
+On macOS and Ubuntu use `python3 -m venv .venv-release` and `source .venv-release/bin/activate`.
+The last command prints `kzp-lab07 1.6.0`.
 
 ## Test data
 
