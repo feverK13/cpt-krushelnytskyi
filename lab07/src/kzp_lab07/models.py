@@ -1,6 +1,8 @@
 """Product model, its subtypes and the view of an item that analysis works with."""
 
 import math
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Protocol
 
 
@@ -181,3 +183,18 @@ class Peripheral(Product):
 def ranking_key(item: StockItem) -> tuple[float, str, str]:
     """Order items by stock value, largest first, then by name and category."""
     return (-item.stock_value, item.name, item.category)
+
+
+@dataclass(frozen=True)
+class StockSummary:
+    """Result of the analysis of the items in stock."""
+
+    count: int
+    categories: tuple[str, ...]
+    value_by_category: Mapping[str, float]
+    total_value: float
+    top_item_name: str | None
+    top_item_category: str | None
+    top_item_value: float
+    top_category: str | None
+    top_category_value: float
