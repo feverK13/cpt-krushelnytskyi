@@ -182,6 +182,35 @@ def test_broken_quoting_is_a_parse_error(tmp_path, text):
     assert isinstance(caught.value.__cause__, csv.Error)
 
 
+HUGE = "1" + "0" * 400
+TOO_LARGE = "Рядок 2: вартість запасу (price * stock) виходить за межі допустимих значень"
+
+
+def test_infinite_stock_value_is_rejected(tmp_path):
+    """A product that becomes infinite is an error without a cause."""
+    with pytest.raises(DataError) as caught:
+        load_records(write(tmp_path, f"{HEADER}N,C,1e308,1,10\n"))
+
+    assert str(caught.value) == TOO_LARGE
+    assert caught.value.__cause__ is None
+
+
+@pytest.mark.parametrize("price", ["1", "0"])
+def test_stock_too_large_for_float_is_rejected(tmp_path, price):
+    """A huge stock overflows the multiplication, even with a zero price."""
+    with pytest.raises(DataError) as caught:
+        load_records(write(tmp_path, f"{HEADER}N,C,{price},1,{HUGE}\n"))
+
+    assert str(caught.value) == TOO_LARGE
+    assert isinstance(caught.value.__cause__, OverflowError)
+    assert str(caught.value.__cause__) == "int too large to convert to float"
+
+
+def test_huge_warranty_is_not_part_of_the_stock_value(tmp_path):
+    """Warranty does not take part in the check."""
+    assert load_records(write(tmp_path, f"{HEADER}N,C,2.5,{HUGE},4\n"))[0]["stock"] == 4
+
+
 def test_broken_header_is_a_parse_error(tmp_path):
     """A parse error in the header reports the first line."""
     path = write(tmp_path, '"name"x,category\n')

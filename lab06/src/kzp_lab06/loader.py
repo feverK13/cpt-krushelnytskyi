@@ -48,13 +48,25 @@ def _parse_row(row: dict, line: int) -> dict[str, object]:
     # DictReader adds surplus values under the None key, right after the last column.
     if None in row:
         raise DataError(f"Рядок {line}: зайві значення після поля {list(row)[-2]}")
-    return {
+    record = {
         "name": _text(row, "name", line),
         "category": _text(row, "category", line),
         "price": _price(row, line),
         "warranty": _whole(row, "warranty", line),
         "stock": _whole(row, "stock", line),
     }
+    _check_stock_value(record["price"], record["stock"], line)
+    return record
+
+
+def _check_stock_value(price: float, stock: int, line: int) -> None:
+    message = f"Рядок {line}: вартість запасу (price * stock) виходить за межі допустимих значень"
+    try:
+        value = price * stock
+    except OverflowError as error:
+        raise DataError(message) from error
+    if not math.isfinite(value):
+        raise DataError(message)
 
 
 def _value(row: dict, field: str, line: int) -> str:
